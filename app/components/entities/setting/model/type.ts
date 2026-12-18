@@ -7,16 +7,17 @@ type Group = {
     description: string
 }
 
-type SettingType = "string" | "number" | "boolean" | "float" | "enum"
+export type Value = string | number | boolean
 
 type Setting = {
+    groupId: number
     id: number
     code: string
     title: string
-    desctiprion: string
-    type: SettingType
-    values: any
-    value: any
+    description: string
+    type: string
+    values: unknown[] | null
+    value: unknown
     isRequired: boolean
     isDisabled: boolean
 }

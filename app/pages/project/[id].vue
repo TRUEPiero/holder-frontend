@@ -1,7 +1,20 @@
 <template>
-    <ProjectDetail/>
+    <ProjectDetail v-if="id" :key="id" :project-id="id">
+        <CashboxList :project-id="id" />
+    </ProjectDetail>
+    <p v-else role="alert">{{ $t('errors.missing') }}</p>
 </template>
 
 <script setup lang="ts">
-    import ProjectDetail from '~/components/widgets/project/detail/ui/ProjectDetail.vue';
+    import { ProjectDetail } from '~/components/widgets/project'
+
+    import { CashboxList } from '~/components/widgets/cashbox'
+
+    const route = useRoute()
+    const project = useProjectStore()
+    const id = computed(() => parseProjectId(route.params.id))
+    watch(id, value => project.enter(value), { immediate: true, flush: 'sync' })
+    onBeforeUnmount(() => {
+        if (project.id === id.value) project.enter(null)
+    })
 </script>

@@ -1,8 +1,12 @@
 <template>
   <UApp>
-    <NuxtLayout>
-      <NuxtPage/>
-    </NuxtLayout>
+    <!-- Cookie verification may select a different layout on initial navigation. -->
+    <ClientOnly>
+      <NuxtLayout>
+        <NuxtPage/>
+      </NuxtLayout>
+      <template #fallback><UProgress /></template>
+    </ClientOnly>
   </UApp>
 </template>
 

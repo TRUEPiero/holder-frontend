@@ -1,9 +1,7 @@
 export async function sendVerify(email: string) {
-    const {data, error} = await api.register.send.post({email});
+    const {data, error} = await useApi().register.send.post({email});
 
-    if(error) {
-        return error;
-    }
+    if (error) throw new ApiFailure(error.status, error.value.code)
 
     return data;
 }

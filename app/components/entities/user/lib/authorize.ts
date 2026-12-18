@@ -4,7 +4,10 @@ export async function authorize() {
     const userStore = useUserStore();
 
     const res = await getMe();
-    if (!res) return false;
+    if (!res.data) {
+        userStore.unauthorize()
+        return false
+    }
 
     userStore.authorize(res.data);
 

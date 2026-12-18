@@ -9,7 +9,7 @@ export function useForm() {
 
     const schema_step2 = z.object({
         email: z.email(t('register.verify.form.validation.invalid_email')),
-        verify_code: z.string().nonempty(t('register.verify.form.validation.verify_code'))
+        verify_code: z.string().nonempty(t('register.verify.form.validation.verify_code_required'))
     })
 
     type Schema = z.output<typeof schema_step2>

@@ -1,17 +1,14 @@
 <template>
     <div class="ProjectDateail">
         <ProjectInfo :project-id="projectId" />
-        <CashboxList :project-id="projectId" />
+        <slot />
     </div>
 </template>
 
 <script setup lang="ts">
-import ProjectInfo from '~/components/widgets/project/info/ui/ProjectInfo.vue';
-import CashboxList from '~/components/widgets/cashbox/list/ui/CashboxList.vue';
+import ProjectInfo from '../../info/ui/ProjectInfo.vue'
 
-const route = useRoute();
-
-const projectId = Number(route.params.id);
+defineProps<{ projectId: number }>()
 </script>
 
 <style src="~/assets/css/components/widgets/project/detail.scss"></style>

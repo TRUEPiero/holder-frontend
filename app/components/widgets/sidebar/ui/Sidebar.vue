@@ -14,6 +14,7 @@
             />
             <Button 
                 class="action closeIcon"
+                :aria-label="t('sidebar.toggle')"
                 :icon="`i-lucide-chevron-${open ? 'left' : 'right'}`"
                 size="xs"
                 variant="soft"
@@ -35,7 +36,6 @@
                 arrow
             >
                 <Button
-                    v-bind="user"
                     :label="user?.name"
                     :avatar="{
                         src: user?.avatar, 
@@ -55,21 +55,17 @@
 import Button from '~/components/shared/ui/button/index.vue'
 import { useToggle } from '../lib/toggle';
 import type { DropdownMenuItem } from '@nuxt/ui';
-import { unauthorize } from '~/components/entities/user/lib/unauthorize';
+import { unauthorize } from '~/components/entities/user'
 
 const { t } = useI18n();
+const localePath = useLocalePath()
 const router = useRouter();
 const userStore = useUserStore();
 const {open, toggleSidebar} = useToggle();
 
-const loading = ref(false);
+const { loading, run } = useRequest();
 const footerDropdownItems = ref<DropdownMenuItem[][]>([
     [
-        {
-            icon: 'i-lucide-settings',
-            label: t('sidebar.settings'),
-            onSelect: () => goToUserSettings()
-        },
         {
             icon: 'i-lucide-log-out',
             label: t('sidebar.logout'),
@@ -80,18 +76,16 @@ const footerDropdownItems = ref<DropdownMenuItem[][]>([
 
 const user = computed(() => userStore.user)
 
-const goToList = () => router.push('/project/list');
-const goToUserSettings = () => router.push('/user/settings');
+const goToList = () => router.push(localePath('/project/list'));
 
 const logout = async () => {
-    loading.value = true;
+    if (loading.value) return
 
-    const unauthorized = await unauthorize();
+    const unauthorized = await run(() => unauthorize());
     if(!unauthorized) return;
 
-    router.push('/login')
+    await router.push(localePath('/login'))
 
-    loading.value = false;
 }
 </script>
 

@@ -1,9 +1,7 @@
 export async function getById(id: number) {
-    const {data, error} = await api.project[id].get();
+    const {data, error} = await useApi().project({ pid: id }).get();
 
-    if(error) {
-        return false;
-    }
+    if (error) throw new ApiFailure(error.status, error.value.code)
 
     return data;
 }

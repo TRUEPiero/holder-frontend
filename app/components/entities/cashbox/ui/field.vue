@@ -2,10 +2,10 @@
     <div class="CashboxField">
         <p v-if="!isEditable || !edit" class="CashboxField__label">
             {{ t(`cashbox.item.${name}`) }}: 
-            <span class="CashboxField__value">{{ value ? value : cashbox[name] }}</span>
+            <span class="CashboxField__value">{{ value ?? cashbox[name] }}</span>
         </p>
 
-        <UFormField v-else-if="isEditable && edit" class="CashboxField__label" :label="`${t(`cashbox.item.${name}`)}:`" :name="name" >
+        <UFormField v-else-if="name !== 'balance'" class="CashboxField__label" :label="`${t(`cashbox.item.${name}`)}:`" :name="name" >
             <Input class="CashboxField__input" v-model="data[name]" @click.stop/>
         </UFormField>
     </div>
@@ -17,12 +17,12 @@ import type { Cashbox } from '../model/types';
 
 const { t } = useI18n();
 
-const data = defineModel<any>();
+const data = defineModel<Pick<Cashbox, 'title' | 'description'>>({ required: true });
 
 const props = defineProps<{
     isEditable: boolean,
     edit?: boolean,
-    value?: any,
+    value?: string,
 
     cashbox: Cashbox,
     name: 'title' | 'description' | 'balance'

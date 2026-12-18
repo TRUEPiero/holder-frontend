@@ -5,13 +5,11 @@ export async function updateCashbox(
     cashboxId: number,
     updateData: UpdateData
 ) {
-    const {data, error} = await api.project[projectId].cashbox[cashboxId].patch({
+    const {data, error} = await useApi().project({ pid: projectId }).cashbox({ cid: cashboxId }).patch({
         ...updateData
     })
 
-    if(error) {
-        return false;
-    }
+    if (error) throw new ApiFailure(error.status, error.value.code)
 
     return data;
 }

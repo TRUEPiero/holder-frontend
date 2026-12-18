@@ -4,13 +4,11 @@ export async function createCashbox(
     projectId: number,
     createData: CreateData
 ) {
-    const {data, error} = await api.project[projectId].cashbox.post({
+    const {data, error} = await useApi().project({ pid: projectId }).cashbox.post({
         ...createData
     })
 
-    if(error) {
-        return false;
-    }
+    if (error) throw new ApiFailure(error.status, error.value.code)
 
     return data;
 }

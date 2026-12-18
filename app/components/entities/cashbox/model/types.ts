@@ -10,14 +10,6 @@ type ExternalCashbox = {
     title: string
 }
 
-type CashboxState = {
-    active: Cashbox | null
-    cashboxes: Cashbox[],
-    needUpdate: number[],
-    needReload: boolean
-    // actived: Cashbox | null
-}
-
 type CreateData = {
     title: string,
     description?: string
@@ -31,7 +23,6 @@ type UpdateData = {
 export type {
     Cashbox,
     ExternalCashbox,
-    CashboxState,
     CreateData,
     UpdateData
 }

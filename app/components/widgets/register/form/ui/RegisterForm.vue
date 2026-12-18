@@ -12,7 +12,7 @@
 </template>
 
 <script setup lang="ts">
-import RegisterByEmail from '~/components/features/register/ui/RegisterByEmail.vue';
+import { RegisterByEmail } from '~/components/features/register'
 
 const { t } = useI18n();
 </script>

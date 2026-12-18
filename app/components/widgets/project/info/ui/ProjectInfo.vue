@@ -1,11 +1,12 @@
 <template>
+    <p v-if="failure" role="alert">{{ $t(failureKey(failure)) }}</p>
     <div class="ProjectInfo">
         <Loader v-if="loading" class="w-[250px]"/>
 
         <div v-else>
             <p class="ProjectInfo__header">{{ projectData?.title }}</p>
             <div v-if="cashbox" class="CashboxInfo__main" >
-                <Transfer
+                <Transfer :key="cashbox.id"
                     :project-id="projectId"
                     :cashbox-id="cashbox.id"
                 />
@@ -21,13 +22,11 @@
 <script setup lang="ts">
 import Loader from '~/components/shared/ui/loader/index.vue';
 
-import Transfer from '~/components/features/transaction-transfer/ui/TransferModal.vue';
-import TransactionHistory from '~/components/features/transaction-history/ui/TransactionHistory.vue';
+import { TransferModal as Transfer } from '~/components/features/transaction-transfer'
+import { TransactionHistory } from '~/components/features/transaction-history'
 
-import { getById } from '~/components/entities/project/api/getById';
-import { useProjectStore } from '~/stores';
-
-import type { Project } from '~/components/entities/project/model/types';
+import { getById, type Project } from '~/components/entities/project'
+import { useProjectStore } from '~/stores/project';
 
 const props = defineProps<{
     projectId: number
@@ -37,20 +36,19 @@ const projectStore = useProjectStore();
 const cashboxStore = useCashboxStore();
 
 const projectData = ref<Project>();
-const loading = ref(false);
+const { loading, run, failure } = useRequest();
 
 const cashbox = computed(() => cashboxStore.active)
 
 const getProject = async () => {
-    loading.value = true
 
-    const result = await getById(props.projectId);
-    if (!result) return;
+    const generation = projectStore.generation
+    const result = await run(() => getById(props.projectId));
+    if (!result || generation !== projectStore.generation) return
 
     projectData.value = result.data;
-    projectStore.setProject(result.data);
+    projectStore.setProject(result.data, generation)
 
-    loading.value = false
 }
 
 onMounted(async () => {

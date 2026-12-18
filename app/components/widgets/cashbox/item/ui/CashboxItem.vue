@@ -1,4 +1,5 @@
 <template>
+    <p v-if="failure" role="alert">{{ $t(failureKey(failure)) }}</p>
         <div class="CashboxItem"
              v-if="cashbox"    
         >
@@ -21,14 +22,15 @@
                 />
                 
                 <CashboxField v-model="editData"
-                    :value="formatCurrency(Number(cashbox.balance))"
+                    :value="formatCurrency(cashbox.balance, $i18n.locale)"
                     :is-editable="false"
                     :cashbox="cashbox"
                     name="balance"
                 />
             </UCard>
 
-            <!-- action block -->
+            <Button v-if="cashboxStore.stale.includes(cashboxId)" :label="$t('ledger.stale')"
+                @click.stop="cashboxStore.refresh(projectId, [cashboxId])" />
             <div class="CashboxItem__actions">
                 <EditCashbox :editing="edit" :changed="isChanged" :loading="loading"
                     @start="startEdit"
@@ -45,17 +47,13 @@
 </template>
 
 <script setup lang="ts">
-import CashboxField from '~/components/entities/cashbox/ui/field.vue';
+import Button from '~/components/shared/ui/button/index.vue'
+import { CashboxField, updateCashbox, type Cashbox } from '~/components/entities/cashbox'
 
-import EditCashbox from '~/components/features/cashbox-edit/ui/EditCashbox.vue';
-import DeleteCashbox from '~/components/features/cashbox-delete/ui/DeleteCashbox.vue';
+import { EditCashbox } from '~/components/features/cashbox-edit'
+import { DeleteCashbox } from '~/components/features/cashbox-delete'
 
 import { useEdit } from '../lib/edit';
-
-import { getById } from '~/components/entities/cashbox/api/getById';
-import { updateCashbox } from '~/components/entities/cashbox/api/update';
-
-import type { Cashbox } from '~/components/entities/cashbox/model/types';
 
 const props = defineProps<{
     projectId: number
@@ -65,23 +63,10 @@ const emits = defineEmits(['setActive'])
 
 const cashboxStore = useCashboxStore();
 
-const loading = ref(false);
-const cashbox = ref<Cashbox | undefined>();
+const { loading, run, failure } = useRequest();
+const cashbox = computed(() => cashboxStore.cashboxes.find(box => box.id === props.cashboxId))
 
 const { edit, editData, isChanged, startEdit, stopEdit } = useEdit(cashbox);
-
-const updatedIds = computed(() => cashboxStore.needUpdate)
-
-const getDetailInfo = async () => {
-    loading.value = true;
-
-    const res = await getById(props.projectId, props.cashboxId);
-    if(!res) return;
-
-    cashbox.value = res.data;
-
-    loading.value = false;
-}
 
 const editCashbox = async () => {
     if (!isChanged.value) {
@@ -89,30 +74,13 @@ const editCashbox = async () => {
         return
     }
 
-    loading.value = true;
-
-    const res = await updateCashbox(props.projectId, props.cashboxId, editData);
+    const res = await run(() => updateCashbox(props.projectId, props.cashboxId, editData));
     if(!res) return;
 
     stopEdit();
 
-    await getDetailInfo();
-
-    loading.value = false;
+    await cashboxStore.refresh(props.projectId, [props.cashboxId])
 }
-
-watch(updatedIds, async (value) => {
-    if(value.includes(props.cashboxId)) {
-        await getDetailInfo();
-        const filtered = value.filter(id => id !== props.cashboxId);
-
-        cashboxStore.setNeedUpdate(filtered);
-    }
-})
-
-onMounted(async () => {
-    await getDetailInfo()
-})
 </script>
 
 <style src="~/assets/css/components/widgets/cashbox/item.scss"></style>

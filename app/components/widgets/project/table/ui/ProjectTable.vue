@@ -1,4 +1,5 @@
 <template>
+    <p v-if="failure" role="alert">{{ $t(failureKey(failure)) }}</p>
     <div class="ProjectTable">
         <div class="ProjectTable__main">
             
@@ -10,7 +11,7 @@
             </div>
 
             <div class="ProjectTable__base">
-                <UTable 
+                <UTable v-if="!failure" :loading="loading"
                     :data="data" 
                     :columns="columns" 
                     :empty="t('project.table.empty')"
@@ -27,7 +28,7 @@
             </div>
                 
         </div>
-        <ProjectSettings v-if="settingModal.isOpen && projectId" :project-id="projectId" @close="() => {
+        <ProjectSettings v-if="settingModal.isOpen.value && projectId" :key="projectId" :project-id="projectId" @close="() => {
             settingModal.closeModal()
             projectId = 0
         }"/>
@@ -49,19 +50,20 @@
 
 <script setup lang="ts">
 import Button from '~/components/shared/ui/button/index.vue'
-import CreateProject from '~/components/features/project-create/ui/CreateProject.vue';
-import DeleteProject from '~/components/features/project-delete/ui/DeleteProject.vue';
-import UpdateProject from '~/components/features/project-update/ui/UpdateProject.vue';
-import ProjectSettings from '~/components/widgets/project/setting-groups/ui/ProjectSettingGroups.vue';
+import { CreateProject } from '~/components/features/project-create'
+import { DeleteProject } from '~/components/features/project-delete'
+import { UpdateProject } from '~/components/features/project-update'
+import ProjectSettings from '../../setting-groups/ui/ProjectSettingGroups.vue';
 
-import { getProjects } from '~/components/entities/project/api/getList';
+import { getProjects, type Project } from '~/components/entities/project'
 
 import type { DropdownMenuItem, TableColumn, TableRow } from '@nuxt/ui';
-import type { Project } from '~/components/entities/project/model/types';
+
 import { useModal } from '~/components/shared/lib/modal';
 import { usePagination } from '../lib/pagination';
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
+const localePath = useLocalePath()
 const router = useRouter();
 const editModal = useModal();
 const deleteModal = useModal();
@@ -91,7 +93,7 @@ const columns: TableColumn<Project>[] = [
     {
         accessorKey: 'balance',
         header: t('project.table.field.balance'),
-        cell: ({ row }) => formatCurrency(Number(row.original.balance))
+        cell: ({ row }) => formatCurrency(row.original.balance, locale.value)
     },
     {
         accessorKey: 'actions',
@@ -106,6 +108,7 @@ const columns: TableColumn<Project>[] = [
                     Button,
                     {
                         icon: 'i-lucide-ellipsis-vertical',
+                        'aria-label': t('project.actions'),
                         color: 'neutral',
                         variant: 'ghost',
                     }
@@ -115,12 +118,12 @@ const columns: TableColumn<Project>[] = [
     }
 ];
 
-const loading = ref(false);
+const { loading, run, failure } = useRequest();
 const data = ref<Project[]>([]);
 const selected = ref<Project>();
 
 const goToProject = (id: number) => {
-    router.push(`/project/${id}`)
+    router.push(localePath(`/project/${id}`))
 }
 
 const getRowItems = (row: TableRow<Project>): DropdownMenuItem[] => {
@@ -150,34 +153,28 @@ const getRowItems = (row: TableRow<Project>): DropdownMenuItem[] => {
 }
 
 const getTableData = async () => {
-    loading.value = true;
 
-    const result = await getProjects(currentPage.value, limit);
+    const result = await run(() => getProjects(currentPage.value, limit));
     if(!result) return;
 
     data.value = result.data.items;
     pagination.value = result.data.pagination;
 
-    loading.value = false;
 }
 
 const deleteHandler = async () => {
-    loading.value = true;
 
     deleteModal.closeModal();
 
     await getTableData();
 
-    loading.value = true;
 }
 const editHandler = async () => {
-    loading.value = true;
 
     editModal.closeModal();
 
     await getTableData();
 
-    loading.value = true;
 }
 
 onMounted(async () => {

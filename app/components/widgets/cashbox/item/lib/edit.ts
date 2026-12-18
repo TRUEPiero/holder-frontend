@@ -1,4 +1,4 @@
-import type { Cashbox } from "~/components/entities/cashbox/model/types";
+import { type Cashbox } from '~/components/entities/cashbox'
 
 export function useEdit(
     cashbox: Ref<Cashbox | undefined>

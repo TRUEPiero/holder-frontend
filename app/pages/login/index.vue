@@ -3,7 +3,7 @@
 </template>
 
 <script setup lang="ts">
-    import LoginForm from '~/components/widgets/login/form/ui/LoginForm.vue'
+    import { LoginForm } from '~/components/widgets/login'
     
     definePageMeta({
         layout: 'autorisation'

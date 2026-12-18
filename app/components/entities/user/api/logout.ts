@@ -1,9 +1,7 @@
 export async function logout() {
-    const {data, error} = await api.auth.logout.post()
+    const {data, error} = await useApi().auth.logout.post()
 
-    if(error) {
-        return false;
-    }
+    if (error) throw new ApiFailure(error.status, error.value.code)
 
     return data;
 }

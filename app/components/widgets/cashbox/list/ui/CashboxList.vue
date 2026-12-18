@@ -1,4 +1,5 @@
 <template>
+    <p v-if="failure" role="alert">{{ $t(failureKey(failure)) }}</p>
     <div class="CashboxListMain">
         <UCard 
             class="CashboxList"
@@ -25,8 +26,8 @@
                 />
                 
                 <UTree
-                    v-model="test"
-                    :items="filtteredCashboxes"
+                    :model-value="cashboxStore.active ?? undefined"
+                    :items="filteredCashboxes"
                     label-key="title"
                     @update:model-value="setActiveCashbox"
                     :ui="{root: 'CashboxesTree', item: 'CashboxesTree__item', link: 'CashboxesTree__link'}"
@@ -47,12 +48,10 @@
 import Input from '~/components/shared/ui/input/index.vue';
 import Loader from '~/components/shared/ui/loader/index.vue';
 
-import CashboxItem from '~/components/widgets/cashbox/item/ui/CashboxItem.vue';
-import CreateCashbox from '~/components/features/cashbox-create/ui/CreateCashbox.vue';
+import CashboxItem from '../../item/ui/CashboxItem.vue';
+import { CreateCashbox } from '~/components/features/cashbox-create'
 
-import { getByProject } from '~/components/entities/cashbox/api/getByProject';
-
-import type { Cashbox } from '~/components/entities/cashbox/model/types';
+import { getByProject, type Cashbox } from '~/components/entities/cashbox'
 
 const props = defineProps<{
     projectId: number
@@ -61,14 +60,13 @@ const props = defineProps<{
 const cashboxStore = useCashboxStore();
 const { t } = useI18n();
 
-const cashboxes = ref<Cashbox[]>([]);
-const loading = ref(false);
-const activeId = ref<number>();
+const project = useProjectStore()
+const cashboxes = computed(() => cashboxStore.cashboxes)
+const { loading, run, failure } = useRequest();
 const search = ref('');
-const test = ref();
 
 const needReload = computed(() => cashboxStore.needReload)
-const filtteredCashboxes = computed(() => {
+const filteredCashboxes = computed(() => {
     if(!search.value) return cashboxes.value;
 
     return cashboxes.value.filter(cashbox => {
@@ -79,20 +77,21 @@ const filtteredCashboxes = computed(() => {
     })
 })
 
-const setActiveCashbox = (data: Cashbox) => {
+const setActiveCashbox = (data?: Cashbox) => {
     cashboxStore.setActive(data);
 }
 
 const getCashboxes = async () => {
-    loading.value = true;
-    
-    const result = await getByProject(props.projectId);
-    if (!result) return;
+    const generation = project.generation
+    const before = { ...cashboxStore.revisions }
+    const result = await run(() => getByProject(props.projectId));
+    if (!result || project.generation !== generation || project.id !== props.projectId) return
+    // A transfer can finish while this older list request is still in flight.
+    const updated = new Map(cashboxes.value.map(box => [box.id, box]))
+    cashboxStore.setCashboxes(result.data.map((box: Cashbox) =>
+        before[box.id] === cashboxStore.revisions[box.id] ? box : updated.get(box.id) ?? box
+    ))
 
-    cashboxes.value = result.data;
-    cashboxStore.setCashboxes(cashboxes.value);
-
-    loading.value = false;
 }
 
 watch(needReload, async (value) => {

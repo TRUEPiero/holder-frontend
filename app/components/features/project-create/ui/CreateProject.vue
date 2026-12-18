@@ -2,7 +2,7 @@
     <Modal v-model="isOpen" :title="t('project.create.header')" :description="t('project.create.description')">
 
         <template #actions>
-            <Button :icon="'i-lucide-circle-plus'" @click="openModal" />
+            <Button :aria-label="t('project.create.header')" :icon="'i-lucide-circle-plus'" @click="openModal" />
         </template>
 
         <template #body>
@@ -26,7 +26,7 @@ import Modal from '~/components/shared/ui/modal/index.vue';
 
 import { useModal } from '~/components/shared/lib/modal';
 import { useForm } from '../lib/form';
-import { createProject } from '~/components/entities/project/api/create';
+import { createProject } from '~/components/entities/project'
 
 const { t } = useI18n();
 
@@ -35,9 +35,11 @@ const { schema, state, resetForm } = useForm();
 
 const emits = defineEmits(['created'])
 
+const { loading, run } = useRequest();
 const submit = async () => {
+    if (loading.value) return
 
-    const res = await createProject(state);
+    const res = await run(() => createProject(state));
     if(!res) return;
 
     closeModal();

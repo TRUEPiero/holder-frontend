@@ -1,0 +1,13 @@
+{
+  "extends": "../holder-backend/tsconfig.json",
+  "compilerOptions": {
+    "rootDir": "../holder-backend",
+    "outDir": "./.nuxt/backend",
+    "typeRoots": ["../holder-backend/node_modules/@types", "../holder-backend/node_modules"],
+    "declaration": true,
+    "emitDeclarationOnly": true,
+    "noEmitOnError": true
+  },
+  "include": ["../holder-backend/src/index.ts", "../holder-backend/**/*.d.ts"],
+  "exclude": ["../holder-backend/node_modules"]
+}

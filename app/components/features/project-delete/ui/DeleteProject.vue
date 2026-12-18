@@ -3,7 +3,6 @@
         <template #body>
             <p>{{ t('project.delete.content') }}</p>
 
-
             <div class="BaseModal__footer">
                 <Button variant="outline" :label="t('project.delete.cancel')" @click="emits('close')"/>
                 <Button color="error" :label="t('project.delete.submit')" @click="deleteProject"/>
@@ -16,7 +15,7 @@
 import Modal from '~/components/shared/ui/modal/index.vue';
 import Button from '~/components/shared/ui/button/index.vue';
 
-import { deleteProjectById } from '~/components/entities/project/api/delete';
+import { deleteProjectById } from '~/components/entities/project'
 
 const { t } = useI18n();
 
@@ -26,17 +25,18 @@ const props = defineProps<{
     projectId?: number
 }>()
 
-const loading = ref(false);
+const { loading, run } = useRequest();
 
 const deleteProject = async () => {
-    if(!props.projectId) return;
+    if (loading.value) return
+    const id = props.projectId
+    if (!id) return
 
-    loading.value = true;
     
-    const res = await deleteProjectById(props.projectId);
+    const res = await run(() => deleteProjectById(id));
     if(!res) return;
 
     emits('delete');
-    loading.value = false;
+
 }
 </script>

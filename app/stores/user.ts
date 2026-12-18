@@ -1,34 +1,25 @@
-import type { UserState } from "~/components/entities/user/model/types";
+import { defineStore } from 'pinia'
+import { useProjectStore } from './project'
+import { type UserState, type User } from '~/components/entities/user'
 
 export const useUserStore = defineStore('user', {
     state: (): UserState => ({
-        role: null,
         user: null,
         authorized: false,
 
     }),
 
     actions: {
-        authorize(data: any) {
-            const { role, ...user } = data;
-
-            this.setRole(role)
-            this.setUser(user)
+        authorize(data: User) {
+            if (this.user?.id !== data.id) useProjectStore().enter(null)
+            const { id, name, email, status, avatar } = data
+            this.user = { id, name, email, status, avatar }
             this.authorized = true
         },
 
         unauthorize() {
-            this.setRole(null)
-            this.setUser(null)
-            this.authorized = false
-        },
-
-        setRole(role: any) {
-            this.role = role
-        },
-
-        setUser(user: any) {
-            this.user = user
+            useProjectStore().enter(null)
+            this.$reset()
         },
 
         initials() {
@@ -38,6 +29,5 @@ export const useUserStore = defineStore('user', {
             return `${parts[0]?.[0] || ''}${parts[1]?.[0] || ''}`.toUpperCase()
         }
     }
-
 
 })

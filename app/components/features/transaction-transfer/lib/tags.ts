@@ -1,24 +1,24 @@
-import { getTags } from '~/components/entities/transaction/api/getTags';
-
-import type { TransactionTag } from "~/components/entities/transaction/model/types"
+import { getTags, type TransactionTag } from '~/components/entities/transaction'
 
 export function useTags(
     projectId: number,
 ) {
 
+    const { run } = useRequest()
     const tags = ref<string[]>([])
-    const tag = ref()
+    const tag = ref<string>()
 
     const createTag = (item: string) => {
         tags.value.push(item)
-        tag.value = [item]
+        tag.value = item
     }
 
     const fetchTags = async () => {
-        const res = await getTags(projectId);
+        const res = await run(() => getTags(projectId));
         if (!res) return;
 
-        tags.value = res.data.map((i: TransactionTag) => i.title)
+        const items: TransactionTag[] = res.data
+        tags.value = items.map(i => i.title).filter((title): title is string => !!title)
     }
 
     return {

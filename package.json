@@ -1,8 +1,12 @@
 {
   "name": "holder-frontend",
+  "packageManager": "bun@1.4.5",
   "type": "module",
   "private": true,
   "scripts": {
+    "test": "vitest run",
+    "api:types": "tsc -p tsconfig.api.json",
+    "typecheck": "bun run api:types && vue-tsc --noEmit",
     "build": "nuxt build",
     "dev": "nuxt dev --port 3050",
     "generate": "nuxt generate",
@@ -22,6 +26,16 @@
     "zod": "^4.5.4"
   },
   "devDependencies": {
-    "sass-embedded": "^1.93.2"
+    "@iconify-json/lucide": "1.2.74",
+    "@nuxt/schema": "4.2.0",
+    "@types/node": "22.16.0",
+    "@vitejs/plugin-vue": "6.0.1",
+    "@vue/test-utils": "2.4.6",
+    "elysia": "1.4.15",
+    "jsdom": "26.1.0",
+    "sass-embedded": "^1.93.2",
+    "typescript": "5.9.3",
+    "vitest": "3.2.6",
+    "vue-tsc": "3.1.5"
   }
 }

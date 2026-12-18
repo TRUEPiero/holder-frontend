@@ -11,14 +11,8 @@
         <UFormField class="AuthForm__field" :label="t('auth.form.password')" name="password">
             <InputPassword v-model="state.password" :placeholder="t('auth.form.enter_pass')"/>
         </UFormField>
-        <div class="AuthForm__actions">
-            <UFormField class="forgotPass" :label="t('auth.form.remember_me')" name="remember" orientation="horizontal">
-                <UCheckbox v-model="state.remember"/>
-            </UFormField>
-            <Button :label="t('auth.form.forgot_pass')" :variant="'link'" @click="forgotPass"/>
-        </div>
         <div class="AuthForm__footer">
-            <Button :label="t('auth.form.submit')" :type="'submit'"/>
+            <Button :label="t('auth.form.submit')" :disabled="loading" type="submit"/>
             <Button :label="t('auth.form.to_register')" variant="link" @click="toRegister"/>
         </div>
     </UForm>
@@ -29,39 +23,25 @@
     import Input from '~/components/shared/ui/input/index.vue'
     import InputPassword from '~/components/shared/ui/input/password/index.vue'
 
-    import { AuthByEmail } from '~/components/entities/user/api/Login';
+    import { AuthByEmail, authorize } from '~/components/entities/user'
     import { useForm } from '../lib/form';
-import { authorize } from '~/components/entities/user/lib/authorize';
 
-    const userStore = useUserStore();
+    const localePath = useLocalePath()
     const router = useRouter();
     const { t } = useI18n();
 
     const { schema, state } = useForm();
 
-    const loading = ref(false)
+    const { loading, run } = useRequest()
 
     const toRegister = () => {
-        router.push('/register/verify')
-    }
-
-    const forgotPass = () => {
-
+        router.push(localePath('/register/verify'))
     }
 
     const submit = async () => {
-        loading.value = true;
-        const res = await AuthByEmail(
-            state.login,
-            state.password
-        );
-        if(!res) return
-
-        const authorized = await authorize();
-        if(!authorized) return;
-        
-        loading.value = false;
-        router.push('/project/list')
+        if (loading.value) return
+        const res = await run(() => AuthByEmail(state.login, state.password))
+        if (res && await run(authorize)) await router.push(localePath('/project/list'))
     }
 </script>
 

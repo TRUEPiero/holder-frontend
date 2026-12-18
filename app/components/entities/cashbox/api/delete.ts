@@ -2,11 +2,9 @@ export async function deleteCashbox(
     projectId: number,
     cashboxId: number
 ) {
-    const {data, error} = await api.project[projectId].cashbox[cashboxId].delete()
+    const {data, error} = await useApi().project({ pid: projectId }).cashbox({ cid: cashboxId }).delete()
 
-    if(error) {
-        return false;
-    }
+    if (error) throw new ApiFailure(error.status, error.value.code)
 
     return data;
 }

@@ -11,7 +11,7 @@
 </template>
 
 <script setup lang="ts">
-import SendVerify from '~/components/features/register-verify/ui/SendVerify.vue';
+import { SendVerify } from '~/components/features/register-verify'
 
 const { t } = useI18n();
 </script>

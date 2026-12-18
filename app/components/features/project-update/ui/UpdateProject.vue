@@ -20,9 +20,8 @@ import Modal from '~/components/shared/ui/modal/index.vue';
 import Input from '~/components/shared/ui/input/index.vue';
 import Button from '~/components/shared/ui/button/index.vue';
 
-import { updateProject } from '~/components/entities/project/api/udpate';
+import { updateProject, type Project } from '~/components/entities/project'
 
-import type { Project } from '~/components/entities/project/model/types';
 import { useForm } from '../lib/form';
 
 const { t } = useI18n();
@@ -34,20 +33,19 @@ const props = defineProps<{
     project?: Project
 }>()
 
-const loading = ref(false);
+const { loading, run } = useRequest();
 
 const submit = async () => {
-    if(!props.project) return;
+    if (loading.value) return
+    const project = props.project
+    if (!project) return
 
-    loading.value = true;
-
-    const res = await updateProject(props.project.id, state);
+    const res = await run(() => updateProject(project.id, state));
     if(!res) return;
 
     resetForm();
     emits('edit');
 
-    loading.value = false;
 }
 
 watch(props, (value) => {

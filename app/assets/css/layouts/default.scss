@@ -5,9 +5,37 @@
 }
 
 .ProjectContainer {
+    min-width: 0;
     padding: 20px;
     display: flex;
     flex-direction: column;
     flex: 1;
     margin: 16px 16px 16px 0;
+}
+
+@media (max-width: 768px) {
+    .ProjectContainer {
+        margin: 8px;
+        padding: 12px;
+        overflow-wrap: anywhere;
+    }
+
+    .ProjectContainer .ProjectDateail,
+    .ProjectContainer .ProjectTable {
+        flex-direction: column;
+        height: auto;
+    }
+
+    .ProjectContainer .ProjectInfo,
+    .ProjectContainer .CashboxListMain {
+        width: 100%;
+    }
+
+    .ProjectContainer .CashboxList .ActionBlock {
+        flex-wrap: wrap;
+    }
+
+    .ProjectContainer .SearchInput {
+        max-width: 100%;
+    }
 }

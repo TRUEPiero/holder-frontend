@@ -3,5 +3,5 @@
 </template>
 
 <script setup lang="ts">
-    import ProjectTable from '~/components/widgets/project/table/ui/ProjectTable.vue';
+    import { ProjectTable } from '~/components/widgets/project'
 </script>

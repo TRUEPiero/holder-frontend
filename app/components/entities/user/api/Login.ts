@@ -2,15 +2,13 @@ export async function AuthByEmail(
     email: string,
     password: string,
 ) {
-    const {data, error} = await api.auth.login.post({
+    const {data, error} = await useApi().auth.login.post({
         email,
         password,
 
     })
 
-    if(error) {
-        return false;
-    }
+    if (error) throw new ApiFailure(error.status, error.value.code)
 
     return data;
 }

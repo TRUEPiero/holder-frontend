@@ -1,11 +1,9 @@
 export async function getByProject(
     projectId: number
 ) {
-    const {data, error} = await api.project[projectId].cashbox.get();
+    const {data, error} = await useApi().project({ pid: projectId }).cashbox.get();
 
-    if(error) {
-        return false;
-    }
+    if (error) throw new ApiFailure(error.status, error.value.code)
 
     return data;
 }

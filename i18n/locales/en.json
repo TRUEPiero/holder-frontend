@@ -1,7 +1,174 @@
 {
+    "ledger": {
+        "sending": "Submitting…",
+        "unknown": "Result unknown. Check balances before retrying.",
+        "conflict": "Conflicting request. Retry blocked.",
+        "check": "Refresh balances and check transactions",
+        "retry": "Retry original request",
+        "stale": "Balance out of date. Refresh"
+    },
+    "errors": {
+        "network": "Connection lost. Check the result before retrying.",
+        "session": "Check your credentials or sign in again.",
+        "forbidden": "Insufficient permissions.",
+        "missing": "Data unavailable.",
+        "conflict": "Data changed. Refresh the page.",
+        "input": "Check your input.",
+        "service": "Service unavailable. Check the result before retrying."
+    },
     "auth": {
         "form": {
-            "header": "Authorisation"
+            "header": "Sign in",
+            "login": "Email",
+            "enter_login": "Enter your email",
+            "password": "Password",
+            "enter_pass": "Enter your password",
+            "to_register": "Register",
+            "submit": "Sign in",
+            "validation": {
+                "invalid_email": "Invalid email",
+                "pass_required": "Required",
+                "pass_min_char": "Use at least 8 characters"
+            },
+            "visibility": "Show password"
+        }
+    },
+    "register": {
+        "verify": {
+            "form": {
+                "header": "Verify email",
+                "email": "Email",
+                "enter_email": "Enter your email",
+                "verify_code": "Verification code",
+                "enter_code": "Enter the code",
+                "submit": "Confirm",
+                "validation": {
+                    "invalid_email": "Invalid email",
+                    "verify_code_required": "Required"
+                }
+            }
+        },
+        "form": {
+            "header": "Registration",
+            "name": "Name",
+            "email": "Email",
+            "password": "Password",
+            "password_verify": "Confirm password",
+            "enter_name": "Enter your name",
+            "enter_email": "Enter your email",
+            "enter_password": "Enter your password",
+            "enter_password_verify": "Repeat your password",
+            "validation": {
+                "pass_min_char": "Use at least 8 characters"
+            },
+            "submit": "Submit"
+        }
+    },
+    "sidebar": {
+        "logout": "Sign out",
+        "toggle": "Toggle sidebar"
+    },
+    "settings": {
+        "close": "Close",
+        "save": "Save",
+        "readOnly": "Read only"
+    },
+    "project": {
+        "table": {
+            "empty": "No projects",
+            "field": {
+                "title": "Name",
+                "balance": "Balance"
+            },
+            "actions": {
+                "settings": "Settings",
+                "edit": "Edit",
+                "delete": "Delete"
+            }
+        },
+        "delete": {
+            "header": "Delete project",
+            "description": "",
+            "content": "Delete this project?",
+            "cancel": "Cancel",
+            "submit": "Delete"
+        },
+        "actions": "Project actions",
+        "create": {
+            "header": "Create project",
+            "description": "",
+            "form": {
+                "title": "Name",
+                "submit": "Create",
+                "validation": {
+                    "title_required": "Required"
+                }
+            }
+        },
+        "update": {
+            "form": {
+                "title": "Name",
+                "validation": {
+                    "title_required": "Required"
+                }
+            }
+        },
+        "edit": {
+            "header": "Edit project",
+            "description": "",
+            "cancel": "Cancel",
+            "submit": "Save"
+        }
+    },
+    "cashbox": {
+        "list": {
+            "search_placeholder": "Search accounts"
+        },
+        "item": {
+            "title": "Name",
+            "description": "Description",
+            "balance": "Balance"
+        },
+        "create": {
+            "add": "Add",
+            "header": "Add account",
+            "description": "",
+            "form": {
+                "title": "Name",
+                "description": "Description",
+                "submit": "Create",
+                "validation": {
+                    "title_required": "Required"
+                }
+            }
+        },
+        "delete": {
+            "header": "Delete account",
+            "description": "",
+            "content": "Delete this account?",
+            "cancel": "Cancel",
+            "submit": "Delete"
+        },
+        "edit": "Edit account"
+    },
+    "transaction": {
+        "transfer": {
+            "header": "Transfer money",
+            "description": "",
+            "form": {
+                "amount": "Amount",
+                "description": "Description",
+                "tag": "Tag",
+                "submit": "Submit",
+                "external_cashbox": "External account",
+                "validation": {
+                    "incorrect_amount": "Invalid amount"
+                }
+            }
+        },
+        "income": "Deposit",
+        "history": {
+            "unavailable": "Transaction history is not available yet"
         }
     }
 }

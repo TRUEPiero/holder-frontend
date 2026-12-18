@@ -1,9 +1,12 @@
+import process from 'node:process'
+
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
   runtimeConfig: {
     public: {
-      backendHost: process.env.BACKEND_HOST || 'localhost:3000'
+      backendHost: process.env.BACKEND_HOST || 'localhost:3000',
+      ledgerKeyDays: 0
     }
   },
   devtools: { enabled: true },

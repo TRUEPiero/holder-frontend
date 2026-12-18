@@ -1,3 +1,4 @@
+import { normalizeAmount } from './transfer'
 import * as z from 'zod'
 
 export function useForm() {
@@ -5,7 +6,7 @@ export function useForm() {
     const { t } = useI18n();
     
     const schema = z.object({
-        amount: z.string().regex(/^\d+(\.\d{1,2})?$/, t('transaction.transfer.form.validation.incorrect_amount')).nonempty(),
+        amount: z.string().refine(value => !!normalizeAmount(value), t('transaction.transfer.form.validation.incorrect_amount')).nonempty(),
         description: z.string(),
     })
 

@@ -1,7 +1,11 @@
-import type { Cashbox, ExternalCashbox } from "~/components/entities/cashbox/model/types";
-import type { TransferType } from "~/components/entities/transaction/model/types";
+import { type Cashbox, type ExternalCashbox } from '~/components/entities/cashbox'
+import { type TransferType } from '~/components/entities/transaction'
 
-export function useCashboxes(cashboxes: Cashbox[]) {
+export function validPair(boxes: Cashbox[], from: number, to: number) {
+    return from !== to && [from, to].every(id => id === 0 || boxes.some(box => box.id === id))
+}
+
+export function useCashboxes(cashboxes: () => Cashbox[]) {
     const { t } = useI18n();
 
     const fromId = ref<number>(0);
@@ -10,7 +14,7 @@ export function useCashboxes(cashboxes: Cashbox[]) {
     const all = computed<(Cashbox | ExternalCashbox)[]>(() => {
         return [
             { id: 0, title: t('transaction.transfer.form.external_cashbox') },
-            ...cashboxes
+            ...cashboxes()
         ]
     })
 
@@ -25,8 +29,8 @@ export function useCashboxes(cashboxes: Cashbox[]) {
         toId.value = mode === 'income' ? cashboxId : 0;
     }
 
-    const setFromId = (index: number) => fromId.value = fromItems.value[index]!.id
-    const setToId = (index: number) => toId.value = toItems.value[index]!.id
+    const setFromId = (id: number) => { fromId.value = id }
+    const setToId = (id: number) => { toId.value = id }
 
     return {
         fromId,

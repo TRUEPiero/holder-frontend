@@ -1,9 +1,7 @@
 export async function getMe() {
-    const {data, error} = await api.user.me.get();
+    const {data, error} = await useApi().user.me.get();
 
-    if(error) {
-        return false;
-    }
+    if (error) throw new ApiFailure(error.status, error.value.code)
 
     return data;
 }

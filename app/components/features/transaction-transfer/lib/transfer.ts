@@ -1,52 +1,56 @@
-import { externalTransfer } from "~/components/entities/transaction/api/externalTransfer";
-import { internalTransfer } from "~/components/entities/transaction/api/internalTransfer";
-import type { TransferType } from "~/components/entities/transaction/model/types";
+import { ApiFailure } from '~/composables/api'
+import type { useCashboxStore } from '~/stores/cashbox'
+import { validPair } from './cashboxes'
+import { externalTransfer, internalTransfer, type TransferIntent } from '~/components/entities/transaction'
 
-type State = {
-    amount: string,
-    description: string
+export function normalizeAmount(input: string) {
+    if (input.length > 100 || !/^\d+([.,]\d{1,2})?$/.test(input)) return
+    const amount = input.replace(',', '.').replace(/^0+(?=\d)/, '')
+    if (!/[1-9]/.test(amount) || /^\d{36}/.test(amount)) return
+    return amount
 }
 
-export function useTransfer() {
-    const transfer = async (
-        projectId: number,
-        fromId: Ref<number>,
-        toId: Ref<number>,
-        state: State,
-        tag: Ref<any>
-    ) => {
-        let res = null;
+export function canReplay(intent: TransferIntent, days: number, now = Date.now()) {
+    const elapsed = now - intent.started
+    return Number.isInteger(days) && days > 0 && days <= 3650 &&
+        elapsed >= 0 && elapsed < days * 86400000 - 60000
+}
 
-        if (!fromId.value || !toId.value) {
-            const cashboxId = fromId.value || toId.value;
+export function sendIntent(intent: TransferIntent) {
+    const { projectId, from, to, amount, description, tag, key } = intent
+    const body = { amount, description, ...(tag ? { tag: { title: tag } } : {}) }
+    if (from && to) return internalTransfer(projectId, from, { ...body, to }, key)
+    return externalTransfer(projectId, from || to, { ...body, type: from ? 'expense' : 'income' }, key)
+}
 
-            const params = {
-                type: fromId.value ? 'expense' : 'income' as TransferType,
-                amount: Number(state.amount),
-                description: state.description,
-                tag: tag.value?.length ? {
-                    title: tag.value[0]
-                } : undefined
-            };
-
-            res = await externalTransfer(projectId, cashboxId, params)
+export async function executeIntent(store: ReturnType<typeof useCashboxStore>, intent: TransferIntent, replayDays = 0) {
+    if (store.outcome === 'sending') return false
+    if (store.pending) {
+        if (store.outcome !== 'unknown' || store.pending.key !== intent.key ||
+            !canReplay(store.pending, replayDays)) return false
+        intent = store.pending
+    }
+    const { projectId, from, to, key } = intent
+    if (!validPair(store.cashboxes, from, to)) throw new ApiFailure(422)
+    store.pending = Object.freeze(intent)
+    store.outcome = 'sending'
+    try {
+        await sendIntent(intent)
+    } catch (error) {
+        if (store.pending?.key !== key) return false
+        if (error instanceof ApiFailure && error.status === 409) {
+            store.outcome = 'conflict'
+        } else if (error instanceof ApiFailure && [400, 401, 403, 404, 422].includes(error.status) && !replayDays) {
+            store.outcome = 'idle'
+            store.pending = null
         } else {
-            const params = {
-                to: toId.value,
-                amount: Number(state.amount),
-                description: state.description,
-                tag: tag.value?.length ? {
-                    title: tag.value[0]
-                } : undefined
-            };
-
-            res = await internalTransfer(projectId, fromId.value, params)
+            store.outcome = 'unknown'
         }
-
-        return res
+        throw error
     }
-
-    return {
-        transfer
-    }
+    if (store.pending?.key !== key) return false
+    store.pending = null
+    store.outcome = 'idle'
+    await store.refresh(projectId, [from, to])
+    return true
 }

@@ -3,7 +3,7 @@
 </template>
 
 <script lang="ts" setup>
-import RegisterForm from '~/components/widgets/register/form/ui/RegisterForm.vue';
+import { RegisterForm } from '~/components/widgets/register'
 
 definePageMeta({
     layout: 'autorisation'

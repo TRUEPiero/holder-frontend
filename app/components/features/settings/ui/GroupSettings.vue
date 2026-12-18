@@ -1,37 +1,13 @@
 <template>
     <div class="GroupSetting">
-        <ProjectSetting 
-            v-for="setting in settings"
-            :setting="setting"
-        />
+        <ProjectSetting v-for="field in settings" :key="field.id" :setting="field"
+            :disabled="disabled" @change="value => emit('change', field.id, value)" />
     </div>
 </template>
 
 <script setup lang="ts">
-import ProjectSetting from '~/components/entities/setting/ui/setting.vue';
+import { ProjectSetting, type Setting, type Value } from '~/components/entities/setting'
 
-import { getByGroup } from '~/components/entities/setting/api/getByGroup';
-
-const props = defineProps<{
-    projectId: number,
-    groupId: number
-}>()
-
-const loading = ref(false);
-const settings = ref<[]>([]);
-
-const getSettings = async () => {
-    loading.value = true;
-
-    const res = await getByGroup('project', props.projectId, props.groupId)
-    if(!res) return 
-
-    settings.value = res.data;
-
-    loading.value = false;
-}
-
-onMounted(async () => {
-    await getSettings();
-})
+defineProps<{ settings: Setting[], disabled: boolean }>()
+const emit = defineEmits<{ change: [id: number, value: Value] }>()
 </script>

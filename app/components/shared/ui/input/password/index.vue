@@ -5,10 +5,10 @@
         :type="!hidden ? 'text' : 'password'"
     >
         <template #trailing>
-            <UIcon
-                :name="hidden ? 'i-lucide-eye' : 'i-lucide-eye-off'"
-                @click="hidden = !hidden"
-            />
+            <button type="button" :aria-label="$t('auth.form.visibility')" :aria-pressed="!hidden"
+                @click="hidden = !hidden">
+                <UIcon :name="hidden ? 'i-lucide-eye' : 'i-lucide-eye-off'" />
+            </button>
         </template>
     </UInput>
 </template>

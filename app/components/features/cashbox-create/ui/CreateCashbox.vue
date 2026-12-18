@@ -31,7 +31,7 @@ import Modal from '~/components/shared/ui/modal/index.vue';
 import { useForm } from '../lib/form';
 import { useModal } from '~/components/shared/lib/modal';
 
-import { createCashbox } from '~/components/entities/cashbox/api/create';
+import { createCashbox } from '~/components/entities/cashbox'
 
 const { t } = useI18n();
 
@@ -44,12 +44,13 @@ const emits = defineEmits(['created'])
 const { state, schema, resetForm } = useForm()
 const { isOpen, openModal, closeModal } = useModal();
 
-const loading = ref(false);
+const { loading, run } = useRequest();
 
 const submit = async () => {
-    loading.value = true
+    if (loading.value) return
+
     
-    const res = await createCashbox(props.projectId, state);
+    const res = await run(() => createCashbox(props.projectId, state));
     if(!res) return;
     
     closeModal();
@@ -57,7 +58,6 @@ const submit = async () => {
 
     emits('created');
 
-    loading.value = false;
 }
 </script>
 

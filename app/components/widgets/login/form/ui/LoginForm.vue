@@ -11,7 +11,7 @@
 </template>
 
 <script lang="ts" setup>
-    import AuthByEmailForm from '~/components/features/login/ui/AuthByEmailForm.vue';
+    import { AuthByEmailForm } from '~/components/features/login'
 
     const { t } = useI18n();
 </script>

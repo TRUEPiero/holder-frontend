@@ -1,0 +1,45 @@
+name: Frontend
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        check: [test, build, typecheck]
+    defaults:
+      run:
+        working-directory: holder-frontend
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: holder-frontend
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.16.0
+      - uses: actions/checkout@v4
+        if: matrix.check == 'typecheck'
+        with:
+          repository: TRUEPiero/holder-backend
+          ref: 8ab4f8d36a682e763ea9b191af414dc6505db644
+          path: holder-backend
+          token: ${{ secrets.HOLDER_BACKEND_READ_TOKEN || github.token }}
+          persist-credentials: false
+      - name: Prepare API types
+        if: matrix.check == 'typecheck'
+        working-directory: holder-backend
+        env:
+          DATABASE_URL: postgresql://localhost:1/unused
+        run: |
+          bun install --frozen-lockfile
+          bun run prisma:generate
+      - run: bun install --frozen-lockfile
+      - run: bun run ${{ matrix.check }}

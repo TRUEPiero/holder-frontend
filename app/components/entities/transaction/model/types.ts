@@ -7,14 +7,14 @@ type TransactionTag = Partial<{
 
 type ExternalParams = {
     type: TransferType,
-    amount: number,
+    amount: string,
     description?: string,
     tag?: TransactionTag
 }
 
 type InternalParams = {
     to: number,
-    amount: number,
+    amount: string,
     description?: string,
     tag?: TransactionTag
 }
@@ -25,3 +25,13 @@ export type {
     ExternalParams,
     InternalParams
 }
+export type TransferIntent = Readonly<{
+    projectId: number
+    from: number
+    to: number
+    amount: string
+    description: string
+    tag?: string
+    key: string
+    started: number
+}>

@@ -1,7 +1,7 @@
 <template>
     <Modal v-model="isOpen" :title="t('cashbox.delete.header')" :description="t('cashbox.delete.description')">
         <template #actions>
-            <Button class="action" icon="i-lucide-trash" variant="soft" @click.stop="openModal()"/>
+            <Button class="action" icon="i-lucide-trash" :aria-label="t('cashbox.delete.header')" variant="soft" @click.stop="openModal()"/>
         </template>
 
         <template #body>
@@ -19,7 +19,7 @@
 import Modal from '~/components/shared/ui/modal/index.vue'
 import Button from '~/components/shared/ui/button/index.vue'
 
-import { deleteCashbox } from '~/components/entities/cashbox/api/delete';
+import { deleteCashbox } from '~/components/entities/cashbox'
 
 import { useModal } from '~/components/shared/lib/modal';
 
@@ -33,15 +33,17 @@ const { t } = useI18n();
 
 const { isOpen, openModal, closeModal } = useModal();
 
-const loading = ref(false);
+const { loading, run } = useRequest();
 
 const submit = async () => {
-    loading.value = true;
+    if (loading.value) return
 
-    const res = await deleteCashbox(props.projectId, props.cashboxId);
+    const res = await run(() => deleteCashbox(props.projectId, props.cashboxId));
     if(!res) return;
 
-    cashboxStore.setNeedReload(true);
-    loading.value = false;
+    cashboxStore.setCashboxes(cashboxStore.cashboxes.filter(box => box.id !== props.cashboxId))
+    closeModal()
+    cashboxStore.setNeedReload(true)
+
 }
 </script>

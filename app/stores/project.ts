@@ -1,14 +1,22 @@
-import type { Project, ProjectState } from "~/components/entities/project/model/types";
+import { defineStore } from 'pinia'
+import { useCashboxStore } from './cashbox'
+import { type Project } from '~/components/entities/project'
 
 export const useProjectStore = defineStore('project', {
-    state: ():ProjectState =>  ({
-        id: null,
-        title: null
-    }), 
+    state: () => ({
+        id: null as number | null,
+        title: null as string | null,
+        generation: 0
+    }),
     actions: {
-        setProject(data: Project) {
-            this.id = data.id,
-            this.title = data.title
+        enter(id: number | null) {
+            this.generation++
+            this.id = id
+            this.title = null
+            useCashboxStore().$reset()
+        },
+        setProject(data: Project, generation: number) {
+            if (generation === this.generation && data.id === this.id) this.title = data.title
         }
     }
 })
