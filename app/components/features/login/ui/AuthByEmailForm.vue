@@ -15,6 +15,7 @@
         </UFormField>
         <div class="AuthForm__footer">
             <Button :label="t('auth.form.submit')" :disabled="loading" type="submit"/>
+            <UButton block variant="link" :to="localePath('/password/reset')" :label="t('recovery.forgot')" />
             <Button :label="t('auth.form.to_register')" variant="link" @click="toRegister"/>
         </div>
     </UForm>

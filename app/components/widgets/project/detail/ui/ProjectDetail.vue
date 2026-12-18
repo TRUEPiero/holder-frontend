@@ -1,6 +1,9 @@
 <template>
     <div class="ProjectDetail" :class="{ 'show-accounts': showAccounts }">
-        <h1>{{ project.title }}</h1>
+        <div class="col-span-full flex flex-wrap items-center justify-between gap-2">
+            <h1>{{ project.title }}</h1>
+            <Members :key="projectId" :project-id="projectId" />
+        </div>
         <div class="ProjectTabs">
             <button type="button" :aria-pressed="!showAccounts && !accounts.activeId" @click="overview">
                 {{ $t('look.overview') }}
@@ -15,6 +18,7 @@
 </template>
 
 <script setup lang="ts">
+import { Members } from '~/components/features/membership'
 import ProjectInfo from '../../info/ui/ProjectInfo.vue'
 
 defineProps<{ projectId: number }>()

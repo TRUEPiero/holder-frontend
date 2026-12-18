@@ -1,6 +1,6 @@
 import { ApiFailure, useApi } from '~/composables/api'
 
-export type ProjectSummaryQuery = { start: string, end: string, cashboxIds?: string }
+export type ProjectSummaryQuery = { start: string, end: string, cashboxIds?: string, includeClassification?: 'true' }
 
 export async function getProjectSummary(projectId: number, query: ProjectSummaryQuery) {
     const { data, error } = await useApi().project({ pid: projectId }).summary.get({ query })
@@ -14,6 +14,7 @@ export async function getProjectSummary(projectId: number, query: ProjectSummary
     }
     const selected = query.cashboxIds?.split(',')
     const amounts = [snapshot.balance, snapshot.income, snapshot.expense, snapshot.net,
+        ...(snapshot.expensesByCategory ?? []).map(group => group.amount),
         ...snapshot.cashboxes.map(box => box.balance), ...snapshot.expensesByTag.map(group => group.amount)]
     if (amounts.some(amount => typeof amount !== 'string' || !/^-?\d+(\.\d+)?$/.test(amount))
         || (selected && snapshot.cashboxes.some(box => !selected.includes(String(box.id))))

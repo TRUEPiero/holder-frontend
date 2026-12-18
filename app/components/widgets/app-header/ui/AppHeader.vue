@@ -13,6 +13,10 @@ const preferencesOpen = ref(false)
 const profile = ref<HTMLButtonElement>()
 const items = computed<DropdownMenuItem[][]>(() => [
     [{
+        icon: 'i-lucide-user',
+        label: t('profile.title'),
+        to: localePath('/user/settings')
+    }, {
         icon: 'i-lucide-settings-2',
         label: t('look.preferences'),
         onSelect: () => { preferencesOpen.value = true }

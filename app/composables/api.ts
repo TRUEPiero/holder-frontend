@@ -24,6 +24,15 @@ export function createClient(host: string, expire: () => void, scope = () => 0) 
 
     async function transport(url: RequestInfo | URL, options?: RequestInit) {
         try {
+            // Eden JSON-encodes Date query values. Elysia expects unquoted ISO timestamps.
+            if (options?.method === 'GET' && /\/cashbox\/\d+\/transaction\?/.test(String(url))) {
+                const history = new URL(String(url))
+                for (const field of ['start', 'end']) {
+                    const value = history.searchParams.get(field)
+                    if (value?.startsWith('"') && value.endsWith('"')) history.searchParams.set(field, value.slice(1, -1))
+                }
+                url = history.href
+            }
             return await fetch(url, { ...options, credentials: 'include' })
         } catch {
             throw new ApiFailure(0, 'NETWORK')
@@ -58,7 +67,8 @@ export function createClient(host: string, expire: () => void, scope = () => 0) 
             const path = String(url).slice(base.length).split('?')[0] ?? ''
             const response = await request(url, options)
             if (session !== generation) throw new ApiFailure(0, 'STALE')
-            if (response.status !== 401 || /^\/(auth|register)(\/|$)/.test(path)) return response
+            const publicReset = /^\/user\/password\/reset\/(send|check)\/?$/.test(path)
+            if (response.status !== 401 || publicReset || /^\/(auth|register)(\/|$)/.test(path)) return response
 
             // A late 401 from the previous token must not rotate the new cookie again.
             if (revision === refreshed) {

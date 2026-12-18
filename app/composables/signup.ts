@@ -10,7 +10,7 @@ export function createSignup() {
 }
 
 export function guestDestination(page: string, confirmed: boolean) {
-    if (page === 'login' || page === 'register-verify') return
+    if (page === 'login' || page === 'password-reset' || page === 'register-verify') return
     if (page === 'register') return confirmed ? undefined : '/register/verify'
     return '/login'
 }

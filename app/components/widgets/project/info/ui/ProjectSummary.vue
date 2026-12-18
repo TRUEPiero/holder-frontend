@@ -26,6 +26,7 @@ const ids = computed(() => store.cashboxes.map(box => box.id))
 const valid = computed(() => !!summaryQuery(draft.value, ids.value, new Date()))
 const metrics = ['income', 'expense', 'net'] as const
 const bars = computed(() => widths(result.value?.expensesByTag.map(group => group.amount) ?? []))
+const categoryBars = computed(() => widths(result.value?.expensesByCategory?.map(group => group.amount) ?? []))
 let revision = 0
 
 function money(value: string) {
@@ -54,7 +55,7 @@ async function load(filters: Filters, force = false) {
     applied.value = { ...filters, ids: query.cashboxIds?.split(',').map(Number) ?? [] }
     const version = ++revision
     result.value = undefined
-    const data = await run(() => getProjectSummary(props.projectId, query))
+    const data = await run(() => getProjectSummary(props.projectId, { ...query, includeClassification: 'true' }))
     if (version === revision) result.value = data
 }
 
@@ -133,6 +134,16 @@ onMounted(() => load(draft.value))
             <div v-for="box in result.cashboxes" :key="box.id" class="row">
                 <span>{{ box.title }}</span><b>{{ money(box.balance) }}</b>
             </div>
+            <template v-if="result.expensesByCategory">
+                <h3>{{ t('activity.categories') }}</h3>
+                <p v-if="!result.expensesByCategory.length">{{ t('summary.noTags') }}</p>
+                <div v-for="(group, index) in result.expensesByCategory" :key="group.categoryId ?? 'other'">
+                    <div class="row"><span>{{ group.title ?? t('activity.other') }}</span><b>{{ money(group.amount) }}</b></div>
+                    <div class="track" aria-hidden="true">
+                        <div :style="{ width: categoryBars[index] + '%' }" :class="{ negative: group.amount.startsWith('-') }" />
+                    </div>
+                </div>
+            </template>
             <h3>{{ t('summary.tags') }}</h3>
             <p v-if="!bars.length">{{ t('summary.noTags') }}</p>
             <div v-for="(group, index) in result.expensesByTag" :key="group.tagId ?? 'none'">

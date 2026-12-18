@@ -20,6 +20,8 @@
                 <CashboxBudgetPanel v-if="projectData?.id === projectId && projectStore.id === projectId"
                     :key="projectStore.generation + '-' + cashbox.id"
                     :project-id="projectId" :cashbox-id="cashbox.id" />
+                <TransactionHistory v-if="projectStore.id === projectId" :key="'history-' + projectStore.generation + '-' + cashbox.id"
+                    :project-id="projectId" :cashbox-id="cashbox.id" />
             </div>
             <div v-else-if="projectData && projectStore.id === projectId && !failure" class="ProjectInfo__main">
                 <ProjectSummary :key="projectStore.generation" :project-id="projectId" />
@@ -29,6 +31,7 @@
 </template>
 
 <script setup lang="ts">
+import { TransactionHistory } from '~/components/features/transaction-history'
 import Loader from '~/components/shared/ui/loader/index.vue';
 import ProjectSummary from './ProjectSummary.vue'
 import CashboxBudgetPanel from './CashboxBudgetPanel.vue'

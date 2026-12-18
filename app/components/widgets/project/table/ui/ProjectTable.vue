@@ -5,7 +5,10 @@
             
             <div class="ActionBlock">
                 <h1>{{ t('look.projects') }}</h1>
-                <CreateProject @created="getTableData" />
+                <div class="flex flex-wrap gap-2">
+                    <JoinProject />
+                    <CreateProject @created="getTableData" />
+                </div>
             </div>
 
             <div class="ProjectTable__base">
@@ -13,15 +16,34 @@
                     :data="data" 
                     :columns="columns" 
                     :empty="t('project.table.empty')"
-                    class="ProjectTable__root rounded-xl ring ring-default" 
-                />
+                    class="ProjectTable__root"
+                >
+                    <template #title-cell="{ row }">
+                        <NuxtLink class="ProjectLink" :to="localePath('/project/' + row.original.id)">
+                            <span class="ProjectIcon"><UIcon name="i-lucide-folder" /></span>
+                            <span class="ProjectTitle">{{ row.original.title }}</span>
+                            <span class="ProjectNumber">#{{ row.original.id }}</span>
+                        </NuxtLink>
+                    </template>
+                    <template #balance-cell="{ row }">
+                        <span class="ProjectAmount" :class="balanceTone(row.original.balance)">
+                            {{ formatCurrency(row.original.balance, locale) }}
+                        </span>
+                    </template>
+                </UTable>
             </div>
             <div v-if="!failure && pagination.totalPages > 1" class="ProjectTable__pagination">
+                <span v-if="pagination.totalItems" class="ProjectRange">
+                    {{ (pagination.currentPage - 1) * limit + 1 }}–{{ (pagination.currentPage - 1) * limit + data.length }}
+                    / {{ pagination.totalItems }}
+                </span>
                 <UPagination
                     v-model:page="currentPage"
+                    variant="ghost"
+                    active-variant="soft"
                     :items-per-page="limit"
                     :sibling-count="1"
-                    :ui="{ list: 'flex-wrap justify-center' }"
+                    :ui="{ list: 'flex-wrap justify-center', first: edgeClass, last: edgeClass }"
                     :total="pagination.totalPages * limit"
                     @update:page="getTableData"
                 />
@@ -58,6 +80,7 @@
 <script setup lang="ts">
 import Button from '~/components/shared/ui/button/index.vue'
 import { CreateProject } from '~/components/features/project-create'
+import { JoinProject } from '~/components/features/membership'
 import { DeleteProject } from '~/components/features/project-delete'
 import { UpdateProject } from '~/components/features/project-update'
 import ProjectSettings from '../../setting-groups/ui/ProjectSettingGroups.vue';
@@ -71,11 +94,11 @@ import { usePagination } from '../lib/pagination';
 
 const { t, locale } = useI18n();
 const localePath = useLocalePath()
-const router = useRouter();
 const editModal = useModal();
 const deleteModal = useModal();
 const settingModal = useModal();
 const { currentPage, limit, pagination } = usePagination();
+const edgeClass = computed(() => pagination.value.totalPages > 4 ? 'hidden sm:inline-flex' : 'hidden')
 
 const projectId = ref<number>();
 
@@ -85,22 +108,10 @@ const columns = computed<TableColumn<Project>[]>(() => [
     {
         accessorKey: 'title',
         header: t('project.table.field.title'),
-        cell: ({ row }) => {
-            const id: number = row.original.id;
-            return h(
-                'button',
-                {
-                    class: 'text-left underline font-bold cursor-pointer',
-                    onClick: (e) => goToProject(id)
-                },
-                row.getValue('title')
-            )
-        }
     },
     {
         accessorKey: 'balance',
         header: t('project.table.field.balance'),
-        cell: ({ row }) => formatCurrency(row.original.balance, locale.value)
     },
     {
         accessorKey: 'actions',
@@ -120,8 +131,8 @@ const columns = computed<TableColumn<Project>[]>(() => [
                 () => h(
                     Button,
                     {
-                        icon: 'i-lucide-ellipsis-vertical',
-                        'aria-label': t('project.actions'),
+                        icon: 'i-lucide-ellipsis',
+                        'aria-label': t('project.actions') + ' · ' + row.original.title + ' #' + row.original.id,
                         color: 'neutral',
                         variant: 'ghost',
                     }
@@ -135,8 +146,9 @@ const { loading, run, failure } = useRequest();
 const data = ref<Project[]>([]);
 const selected = ref<Project>();
 
-const goToProject = (id: number) => {
-    router.push(localePath(`/project/${id}`))
+function balanceTone(balance: string) {
+    if (/^-?0+(\.0+)?$/.test(balance)) return 'zero'
+    return String(balance).startsWith('-') ? 'negative' : ''
 }
 
 const getRowItems = (row: TableRow<Project>): DropdownMenuItem[] => {

@@ -17,6 +17,8 @@ export default defineNuxtRouteMiddleware(async (to) => {
     const user = useUserStore()
     const { t } = useNuxtApp().$i18n
     const toast = useToast()
+    const profileUnavailable = useState('profileUnavailable', () => false)
+    profileUnavailable.value = false
     if (page !== 'register') signup.clear()
     let authorized = false
     try {
@@ -24,13 +26,17 @@ export default defineNuxtRouteMiddleware(async (to) => {
     } catch (error) {
         if (error instanceof ApiFailure && error.code === 'STALE') return abortNavigation()
         if (!(error instanceof ApiFailure && error.status === 401)) {
+            if (page === 'user-settings') {
+                profileUnavailable.value = true
+                return
+            }
             onNuxtReady(() => toast.add({ title: t(failureKey(error)), color: 'error' }))
             if (user.authorized) return abortNavigation()
         }
     }
 
     const target = authorized
-        ? (['index', 'user-settings', 'login', 'register', 'register-verify'].includes(page) ? '/project/list' : undefined)
+        ? (['index', 'login', 'password-reset', 'register', 'register-verify'].includes(page) ? '/project/list' : undefined)
         : guestDestination(page, !!signup.current)
     if (target) return navigateTo(localePath(target), { replace: true })
 })

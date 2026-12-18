@@ -1,4 +1,7 @@
 export { authorize } from './lib/authorize'
+export { telegramStatus, telegramLink, unlinkTelegram } from './api/telegram'
+export { updateName, changePassword, endProfileSession } from './api/profile'
+export { requestReset, confirmReset } from './api/passwordReset'
 export { unauthorize } from './lib/unauthorize'
 export { AuthByEmail } from './api/Login'
 export { sendVerify } from './api/sendVerify'
