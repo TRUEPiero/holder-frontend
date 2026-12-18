@@ -10,7 +10,7 @@
         >
             <h2 class="SectionTitle">{{ t('look.accounts') }}</h2>
             <div class="ActionBlock">
-                <CreateCashbox :project-id="props.projectId" @created="getCashboxes"/>
+                <CreateCashbox v-if="project.canEdit" :project-id="props.projectId" @created="getCashboxes"/>
 
                 <Input 
                     class="SearchInput"

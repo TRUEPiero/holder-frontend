@@ -25,6 +25,15 @@
         "other": "Uncategorized"
     },
     "team": {
+        "changeTitle": "Change role?",
+        "removeTitle": "Remove member?",
+        "loss": "This member will lose access to the project.",
+        "cancel": "Cancel",
+        "changeAction": "Change role",
+        "removeAction": "Remove",
+        "owner": "Owner",
+        "editor": "Editor",
+        "viewer": "Viewer",
         "rateLimit": "Email limit reached. Wait a minute and click Invite again. If the hourly limit is reached, try later.",
         "deliveryFailed": "Could not deliver the invitation. Please try later.",
         "notFound": "Check the email address. Only registered users can be invited.",

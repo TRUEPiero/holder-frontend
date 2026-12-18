@@ -3,7 +3,7 @@
         <div class="CashboxItem"
              v-if="cashbox"    
         >
-            <button v-if="!edit" type="button" class="AccountLink"
+            <button v-if="!edit || !project.canEdit" type="button" class="AccountLink"
                 :aria-pressed="cashboxStore.activeId === cashboxId" @click="cashboxStore.setActive(cashbox); emit('selected')">
                 <span>{{ cashbox.title }}</span>
                 <small v-if="cashbox.description">{{ cashbox.description }}</small>
@@ -16,14 +16,14 @@
 
             <Button v-if="cashboxStore.stale.includes(cashboxId)" :label="$t('ledger.stale')"
                 @click.stop="cashboxStore.refresh(projectId, [cashboxId])" />
-            <div class="CashboxItem__actions">
+            <div v-if="project.canEdit" class="CashboxItem__actions">
                 <EditCashbox :editing="edit" :changed="isChanged" :loading="loading"
                     @start="startEdit"
                     @cancel="stopEdit"
                     @save="editCashbox"
                 />
                 
-                <DeleteCashbox :title="cashbox.title"
+                <DeleteCashbox v-if="project.isOwner" :title="cashbox.title"
                     :project-id="projectId"
                     :cashbox-id="cashboxId"
                 />
@@ -48,11 +48,13 @@ const props = defineProps<{
 
 
 const cashboxStore = useCashboxStore();
+const project = useProjectStore()
 
 const { loading, run, failure } = useRequest();
 const cashbox = computed(() => cashboxStore.cashboxes.find(box => box.id === props.cashboxId))
 
 const { edit, editData, isChanged, startEdit, stopEdit } = useEdit(cashbox);
+watch(() => project.canEdit, allowed => { if (!allowed && edit.value) stopEdit() })
 
 const editCashbox = async () => {
     if (!isChanged.value) {

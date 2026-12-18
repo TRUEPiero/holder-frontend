@@ -14,7 +14,7 @@
                         <strong><span class="sr-only">{{ $t('look.current') }} </span>{{ formatCurrency(cashbox.balance, $i18n.locale) }}</strong>
                         <p v-if="cashboxStore.stale.includes(cashbox.id)">{{ $t('ledger.stale') }}</p>
                     </div>
-                    <Transfer :key="cashbox.id" :project-id="projectId" :cashbox-id="cashbox.id" />
+                    <Transfer v-if="projectStore.canEdit" :key="cashbox.id" :project-id="projectId" :cashbox-id="cashbox.id" />
                 </div>
 
                 <CashboxBudgetPanel v-if="projectData?.id === projectId && projectStore.id === projectId"
@@ -39,6 +39,7 @@ import CashboxBudgetPanel from './CashboxBudgetPanel.vue'
 import { TransferModal as Transfer } from '~/components/features/transaction-transfer'
 
 import { getById, type Project } from '~/components/entities/project'
+import { projectRole } from '~/components/entities/membership'
 import { useProjectStore } from '~/stores/project';
 
 const props = defineProps<{
@@ -46,6 +47,7 @@ const props = defineProps<{
 }>()
 
 const projectStore = useProjectStore();
+const user = useUserStore()
 const cashboxStore = useCashboxStore();
 
 const projectData = ref<Project>();
@@ -61,11 +63,27 @@ const getProject = async () => {
 
     projectData.value = result.data;
     projectStore.setProject(result.data, generation)
-
+    await refreshRole()
 }
 
-onMounted(async () => {
-    await getProject();
+let revision = 0
+async function refreshRole() {
+    const data = projectData.value
+    if (!data || projectStore.id !== props.projectId || projectStore.isOwner) return
+    const generation = projectStore.generation
+    const current = ++revision
+    // Missing membership information must not block reading the project.
+    const role = await projectRole(props.projectId, data.ownerId, user.user?.id).catch(() => null)
+    if (current === revision) projectStore.setProject(data, generation, role)
+}
+
+onMounted(() => {
+    window.addEventListener('focus', refreshRole)
+    void getProject()
+})
+onBeforeUnmount(() => {
+    revision++
+    window.removeEventListener('focus', refreshRole)
 })
 </script>
 

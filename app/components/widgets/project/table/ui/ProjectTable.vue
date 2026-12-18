@@ -86,6 +86,7 @@ import { UpdateProject } from '~/components/features/project-update'
 import ProjectSettings from '../../setting-groups/ui/ProjectSettingGroups.vue';
 
 import { getProjects, type Project } from '~/components/entities/project'
+import { projectRole } from '~/components/entities/membership'
 
 import type { DropdownMenuItem, TableColumn, TableRow } from '@nuxt/ui';
 
@@ -101,6 +102,22 @@ const { currentPage, limit, pagination } = usePagination();
 const edgeClass = computed(() => pagination.value.totalPages > 4 ? 'hidden sm:inline-flex' : 'hidden')
 
 const projectId = ref<number>();
+const user = useUserStore()
+const editableId = ref<number>()
+let menuRevision = 0
+
+async function checkMenu(project: Project, open: boolean) {
+    const revision = ++menuRevision
+    editableId.value = undefined
+    const userId = user.user?.id
+    if (!open || !userId || project.ownerId === userId) return
+    try {
+        const role = await projectRole(project.id, project.ownerId, userId)
+        if (revision === menuRevision && role === 'editor') editableId.value = project.id
+    } catch {
+        // Keep only read-only settings if membership could not be verified.
+    }
+}
 
 const UDropdownMenu = resolveComponent('UDropdownMenu');
 
@@ -121,6 +138,7 @@ const columns = computed<TableColumn<Project>[]>(() => [
                 UDropdownMenu,
                 {
                     items: getRowItems(row),
+                    'onUpdate:open': (open: boolean) => checkMenu(row.original, open),
                     content: { align: 'end', sideOffset: 6 },
                     ui: {
                         content: 'min-w-44 rounded-[var(--inner-radius)]',
@@ -152,30 +170,32 @@ function balanceTone(balance: string) {
 }
 
 const getRowItems = (row: TableRow<Project>): DropdownMenuItem[] => {
-    return [
+    const owner = !!user.user && row.original.ownerId === user.user.id
+    const items: DropdownMenuItem[] = [
         {
             label: t('project.table.actions.settings'), icon: 'i-lucide-settings',
             onSelect() {
                 settingModal.openModal()
                 projectId.value = row.original.id
             }
-        },
-        {
+        }
+    ]
+    if (owner || editableId.value === row.original.id) items.push({
             label: t('project.table.actions.edit'), icon: 'i-lucide-pencil',
             onSelect() {
                 selected.value = row.original;
                 editModal.openModal();
             }
-        },
-        {
+        })
+    if (owner) items.push({
             label: t('project.table.actions.delete'),
             color: 'error', icon: 'i-lucide-trash-2',
             onSelect() {
                 selected.value = row.original;
                 deleteModal.openModal();
             }
-        },
-    ]
+        })
+    return items
 }
 
 const getTableData = async () => {

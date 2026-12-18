@@ -6,6 +6,7 @@ import { useBudget } from '../model/useBudget'
 import { budgetDayUnit, budgetProgress } from '../lib/insights'
 
 const props = defineProps<{ projectId: number, cashboxId: number }>()
+const project = useProjectStore()
 const { t, locale } = useI18n()
 const { isCurrent, active, insights, history, expanded, limit, denied, uncertain, refresh, periods, reconcile,
     loading, failure, listing, listFailure } = useBudget(props.projectId, props.cashboxId)
@@ -72,7 +73,7 @@ function toggle() {
                 <small v-else-if="insights === null" role="status">{{ t('budget.insightsUnavailable') }}</small>
             </div>
             <div class="BudgetActions">
-                <CreateBudget :is-current="isCurrent" :project-id="projectId" :cashbox-id="cashboxId" @reconcile="reconcile" />
+                <CreateBudget v-if="project.canEdit" :is-current="isCurrent" :project-id="projectId" :cashbox-id="cashboxId" @reconcile="reconcile" />
                 <button type="button" class="HistoryToggle" :aria-expanded="expanded" @click="toggle">
                     {{ t('budget.history') }}
                     <UIcon name="i-lucide-chevron-down" :class="{ 'rotate-180': expanded }" />

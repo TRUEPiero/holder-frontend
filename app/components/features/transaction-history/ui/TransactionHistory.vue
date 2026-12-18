@@ -11,6 +11,7 @@ const { t, locale } = useI18n()
 const toast = useToast()
 const zone = Intl.DateTimeFormat().resolvedOptions().timeZone
 const boxes = useCashboxStore()
+const project = useProjectStore()
 const rows = ref<Entry[]>([])
 const tags = ref<{ label: string, value: number }[]>([])
 const tag = ref(0)
@@ -36,6 +37,7 @@ const cursor = ref<string>()
 const failure = ref('')
 const loading = ref(false)
 const selected = ref<Entry>()
+watch(() => project.isOwner, owner => { if (!owner) selected.value = undefined })
 const saving = ref(false)
 const cancelError = ref('')
 const keys = new Map<number, string>()
@@ -92,7 +94,7 @@ function reset() {
 
 async function reverse() {
     const row = selected.value
-    if (!row || saving.value || row.cancellationStatus !== 'active') return
+    if (!project.isOwner || !row || saving.value || row.cancellationStatus !== 'active') return
     saving.value = true
     const key = keys.get(row.id) ?? crypto.randomUUID()
     keys.set(row.id, key)
@@ -172,7 +174,7 @@ onBeforeUnmount(() => { alive = false })
                     {{ row.type === 'income' ? '+' : '−' }}{{ formatCurrency(row.amount, locale) }}
                     <small v-if="/\.\d{3,}/.test(row.amount)">({{ row.amount }} RUB)</small>
                 </strong>
-                <UButton v-if="row.cancellationStatus === 'active'" variant="ghost" color="neutral" icon="i-lucide-undo-2"
+                <UButton v-if="project.isOwner && row.cancellationStatus === 'active'" variant="ghost" color="neutral" icon="i-lucide-undo-2"
                     class="undo" :aria-label="t('activity.undo') + ' #' + row.id" :title="t('activity.undo') + ' #' + row.id"
                     :disabled="saving" @click="selected = row; cancelError = ''" />
             </article>
@@ -180,7 +182,7 @@ onBeforeUnmount(() => { alive = false })
         <p v-if="failure" role="alert">{{ t(failure) }}</p>
         <p v-else-if="!rows.length && !loading && !invalid" class="py-4 text-sm text-muted">{{ t('activity.empty') }}</p>
         <UButton v-if="cursor" variant="link" :loading="loading" @click="load(true)">{{ t('activity.more') }}</UButton>
-        <UModal :open="!!selected" :title="t('activity.undo')" :dismissible="!saving" :close="!saving" @update:open="selected = undefined">
+        <UModal v-if="project.isOwner" :open="!!selected" :title="t('activity.undo')" :dismissible="!saving" :close="!saving" @update:open="selected = undefined">
             <template #body>
                 <p v-if="selected">#{{ selected.id }} · {{ formatCurrency(selected.amount, locale) }}</p>
                 <p class="my-3">{{ t('activity.warning') }}</p>

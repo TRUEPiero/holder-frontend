@@ -51,14 +51,12 @@ export default defineNuxtConfig({
     detectBrowserLanguage: false,
     locales: [{
       code: 'ru',
-      name: 'Русский',
-      file: 'ru.json'
+      name: 'Русский'
     }, {
       code: 'en',
-      name: 'English',
-      file: 'en.json'
+      name: 'English'
     }],
     defaultLocale: 'ru',
-    langDir: 'locales'
+    vueI18n: './i18n.config.ts'
   }
 })

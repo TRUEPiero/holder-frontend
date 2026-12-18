@@ -9,6 +9,17 @@ function roleName(role: unknown) {
     return role && typeof role === 'object' && 'name' in role && typeof role.name === 'string' ? role.name : ''
 }
 
+// Project responses expose ownerId, while /membership exposes the assigned role name.
+// Unknown roles stay read-only. The server still authorizes each operation.
+export type ProjectRole = 'owner' | 'editor' | 'viewer'
+
+export async function projectRole(pid: number, ownerId: number | undefined, userId: number | undefined): Promise<ProjectRole> {
+    if (!userId) return 'viewer'
+    if (ownerId === userId) return 'owner'
+    const members = await listMembers(pid)
+    return members.find(member => member.userId === userId)?.role === 'editor' ? 'editor' : 'viewer'
+}
+
 export async function listMembers(pid: number) {
     const { data, error } = await membership(pid).get()
     if (error) throw new ApiFailure(error.status)

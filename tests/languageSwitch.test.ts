@@ -82,3 +82,18 @@ test('changing language preserves the verification step without another send', a
     expect(send).toHaveBeenCalledTimes(1)
     wrapper.unmount()
 })
+
+test('both locales render the project summary before any asynchronous locale load', async () => {
+    vi.stubGlobal('defineI18nConfig', (factory: unknown) => factory)
+    const { default: config } = await import('../i18n/i18n.config')
+    const { createI18n } = await import('vue-i18n')
+    const options = await config()
+    const { global } = createI18n({ ...options, legacy: false, fallbackLocale: false })
+    for (const locale of ['ru', 'en'] as const) {
+        global.locale.value = locale
+        for (const key of ['summary.title', 'look.filters', 'summary.balance', 'summary.all']) {
+            expect(global.te(key, locale)).toBe(true)
+            expect(global.t(key)).not.toBe(key)
+        }
+    }
+})

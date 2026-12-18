@@ -1,5 +1,6 @@
 type Project = {
     id: number,
+    ownerId?: number
     title: string
     balance: string
 }
