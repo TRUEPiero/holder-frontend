@@ -1,0 +1,158 @@
+import { flushPromises, mount } from '@vue/test-utils'
+import { reactive, ref } from 'vue'
+import { expect, test, vi } from 'vitest'
+import { createClient } from '../app/composables/api'
+import { getProjectSummary, type ProjectSummaryData } from '../app/components/entities/project/api/getSummary'
+import { summaryQuery, widths } from '../app/components/widgets/project/info/lib/summary'
+import Summary from '../app/components/widgets/project/info/ui/ProjectSummary.vue'
+
+const now = new Date(2026, 11, 18, 12, 0, 0, 123)
+const filters = { from: '2026-12-01', to: '2026-12-18', all: false, ids: [7, 2, 7] }
+const query = { start: new Date(2026, 11, 1).toISOString(), end: now.toISOString(), cashboxIds: '2,7' }
+
+test('inclusive local dates, exact now and unique scoped IDs', () => {
+    expect(summaryQuery(filters, [2, 7], now)).toEqual(query)
+    for (const invalid of [{ ids: [] }, { ids: [9] }, { from: '2026-12-20' }, { to: '2026-12-19' }, { from: '2026-02-30' }]) {
+        expect(summaryQuery({ ...filters, ...invalid }, [2, 7], now)).toBeUndefined()
+    }
+    for (const day of ['2026-03-08', '2026-11-01']) {
+        const result = summaryQuery({ ...filters, from: day, to: day, all: true }, [], now)
+        expect(result).toEqual({ start: new Date(day + 'T00:00:00').toISOString(),
+            end: new Date(day + 'T23:59:59.999').toISOString() })
+    }
+    expect(widths(['-9007199254740993.01', '9007199254740993.01', '0'])).toEqual([100, 100, 0])
+    expect(widths(['0'])).toEqual([0])
+})
+
+function snapshot(url: string) {
+    const params = new URL(url).searchParams
+    const end = params.get('end')
+    return { projectId: 1, start: params.get('start'), end, balanceAsOf: end,
+        balance: '9007199254740993.01', income: '0', expense: '0', net: '0',
+        cashboxes: [], expensesByTag: [], operationCount: 0 }
+}
+
+function client(fetcher: typeof fetch) {
+    vi.stubGlobal('fetch', fetcher)
+    const $holder = createClient('https://api.example.invalid', vi.fn())
+    vi.stubGlobal('useNuxtApp', () => ({ $holder }))
+}
+
+test('Eden preserves milliseconds, rejects invalid DTOs and sends no pagination', async () => {
+    let patch: Record<string, unknown> = {}
+    const fetcher = vi.fn(async (url: string) => Response.json({ data: { ...snapshot(url), ...patch } }))
+    client(fetcher)
+    const data = await getProjectSummary(1, query)
+    expect(data.balance).toBe('9007199254740993.01')
+    expect(new URL(fetcher.mock.calls[0]?.[0] ?? '').pathname).toBe('/project/1/summary')
+    expect(Object.fromEntries(new URL(fetcher.mock.calls[0]?.[0] ?? '').searchParams)).toEqual(query)
+    for (patch of [{ projectId: 2 }, { balance: 42 }, { end: query.start }, { cashboxes: [{ id: 8, balance: '1' }] }]) {
+        await expect(getProjectSummary(1, query)).rejects.toMatchObject({ status: 500 })
+    }
+    const balance: ProjectSummaryData['balance'] = data.balance
+    expect(typeof balance).toBe('string')
+})
+
+test.each([true, false])('summary respects shared session refresh success=%s', async success => {
+    let refreshed = false
+    const fetcher = vi.fn(async (url: string) => {
+        if (url.endsWith('/auth/refresh') && success) {
+            refreshed = true
+            return Response.json(true)
+        }
+        return refreshed ? Response.json({ data: snapshot(url) }) : Response.json({}, { status: 401 })
+    })
+    client(fetcher)
+    if (success) await expect(getProjectSummary(1, query)).resolves.toMatchObject({ projectId: 1 })
+    else await expect(getProjectSummary(1, query)).rejects.toBeDefined()
+    expect(fetcher).toHaveBeenCalledTimes(success ? 3 : 2)
+})
+
+function mountOverview(count: number) {
+    const store = reactive({ cashboxes: Array.from({ length: count }, (_, i) =>
+        ({ id: i + 1, title: 'Box ' + i, balance: '42' })) })
+    vi.stubGlobal('useCashboxStore', () => store)
+    vi.stubGlobal('useI18n', () => ({ t: (key: string) => key, locale: ref('en') }))
+    vi.stubGlobal('useToast', () => ({ add: vi.fn() }))
+    const wrapper = mount(Summary, { props: { projectId: 1 }, global: {
+        stubs: { UButton: { template: '<button><slot /></button>' } }
+    } })
+    return { wrapper, store }
+}
+
+test.each([1, 30])('one read for %i accounts, fresh read on return, no balance mutation', async count => {
+    const fetcher = vi.fn(async (url: string) => Response.json({ data: snapshot(url) }))
+    client(fetcher)
+    const { wrapper, store } = mountOverview(count)
+    await flushPromises()
+    expect(fetcher).toHaveBeenCalledTimes(1)
+    expect(wrapper.text()).toContain('summary.empty')
+    expect(wrapper.text()).toContain('9,007,199,254,740,993.01')
+    expect(store.cashboxes[0]?.balance).toBe('42')
+    wrapper.unmount()
+    const next = mountOverview(count)
+    await flushPromises()
+    expect(fetcher).toHaveBeenCalledTimes(2)
+    next.wrapper.unmount()
+})
+
+test('historical turnover survives closure, signed reversals and untagged amounts stay distinct', async () => {
+    client(vi.fn(async (url: string) => Response.json({ data: { ...snapshot(url),
+        expense: '-12.345', net: '12.345', operationCount: 2,
+        expensesByTag: [{ tagId: 1, title: 'Food', amount: '-14.345' },
+            { tagId: null, title: null, amount: '2' }] } })))
+    const { wrapper } = mountOverview(1)
+    await flushPromises()
+    expect(wrapper.text()).toContain('summary.none')
+    expect(wrapper.text()).toContain('-12.345 RUB')
+    expect(wrapper.text()).toContain('summary.untagged')
+    expect(wrapper.text()).toContain('Food')
+    expect(wrapper.findAll('.negative')).toHaveLength(1)
+    wrapper.unmount()
+})
+
+test.each([403, 404, 422, 500, 0])('failure %i never becomes an empty overview', async status => {
+    const fetcher = vi.fn(async (url: string) => {
+        if (!status) throw new Error('offline')
+        return Response.json({ code: 'DENIED' }, { status })
+    })
+    client(fetcher)
+    const { wrapper } = mountOverview(1)
+    await flushPromises()
+    expect(wrapper.get('[role=alert]').text()).toMatch(/errors|invalid/)
+    expect(wrapper.text()).not.toContain('summary.empty')
+    if (!status || status === 500) {
+        fetcher.mockImplementation(async url => Response.json({ data: snapshot(url) }))
+        const retry = wrapper.get('[role=alert] button')
+        await Promise.all([retry.trigger('click'), retry.trigger('click')])
+        await flushPromises()
+        expect(fetcher).toHaveBeenCalledTimes(2)
+        expect(wrapper.text()).toContain('summary.empty')
+    }
+    wrapper.unmount()
+})
+
+test('latest filters win and removing a selected account clears the snapshot', async () => {
+    let finish = () => {}
+    const fetcher = vi.fn(async (url: string) => {
+        if (!url.includes('cashboxIds')) await new Promise<void>(resolve => { finish = resolve })
+        return Response.json({ data: { ...snapshot(url), balance: url.includes('cashboxIds') ? '123' : '999' } })
+    })
+    client(fetcher)
+    const { wrapper, store } = mountOverview(2)
+    await wrapper.get('input[type=checkbox]').setValue(false)
+    await wrapper.get('fieldset input').setValue(true)
+    await wrapper.get('form').trigger('submit')
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+    finish()
+    await flushPromises()
+    expect(fetcher).toHaveBeenCalledTimes(2)
+    expect(wrapper.text()).toContain('123.00')
+    expect(wrapper.text()).not.toContain('999.00')
+    store.cashboxes.shift()
+    await flushPromises()
+    expect(wrapper.text()).not.toContain('123.00')
+    expect(fetcher).toHaveBeenCalledTimes(2)
+    wrapper.unmount()
+})

@@ -6,6 +6,7 @@
         <div v-else>
             <p class="ProjectInfo__header">{{ projectData?.title }}</p>
             <div v-if="cashbox" class="CashboxInfo__main" >
+                <UButton variant="soft" @click="cashboxStore.setActive()">{{ $t('summary.back') }}</UButton>
                 <Transfer :key="cashbox.id"
                     :project-id="projectId"
                     :cashbox-id="cashbox.id"
@@ -13,7 +14,8 @@
 
                 <TransactionHistory />
             </div>
-            <div v-else class="ProjectInfo__main">
+            <div v-else-if="projectData && projectStore.id === projectId && !failure" class="ProjectInfo__main">
+                <ProjectSummary :key="projectStore.generation" :project-id="projectId" />
             </div>
         </div>
     </div>
@@ -21,6 +23,7 @@
 
 <script setup lang="ts">
 import Loader from '~/components/shared/ui/loader/index.vue';
+import ProjectSummary from './ProjectSummary.vue'
 
 import { TransferModal as Transfer } from '~/components/features/transaction-transfer'
 import { TransactionHistory } from '~/components/features/transaction-history'

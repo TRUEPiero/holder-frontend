@@ -1,3 +1,4 @@
+export { getProjectSummary, type ProjectSummaryData, type ProjectSummaryQuery } from './api/getSummary'
 export { getById } from './api/getById'
 export { updateProject } from './api/update'
 export type { Project } from './model/types'
