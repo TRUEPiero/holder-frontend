@@ -3,12 +3,14 @@ import { CreateBudget } from '~/components/features/budget-create'
 import { failureKey } from '~/composables/request'
 import { formatCurrency } from '~/utils/formatCurrency'
 import { useBudget } from '../model/useBudget'
+import { budgetDayUnit, budgetProgress } from '../lib/insights'
 
 const props = defineProps<{ projectId: number, cashboxId: number }>()
 const { t, locale } = useI18n()
-const { isCurrent, active, history, expanded, limit, denied, uncertain, refresh, periods, reconcile,
+const { isCurrent, active, insights, history, expanded, limit, denied, uncertain, refresh, periods, reconcile,
     loading, failure, listing, listFailure } = useBudget(props.projectId, props.cashboxId)
 const zone = Intl.DateTimeFormat().resolvedOptions().timeZone
+const progress = computed(() => insights.value && budgetProgress(insights.value.usedPercent, locale.value))
 const days = computed(() => new Intl.DateTimeFormat(locale.value, {
     day: 'numeric', month: 'short', year: 'numeric', timeZone: zone
 }))
@@ -56,6 +58,18 @@ function toggle() {
                     <div><dt>{{ t('budget.spent') }}</dt><dd>{{ money(active.spent) }}</dd></div>
                     <div><dt>{{ t(remainingLabel) }}</dt><dd>{{ money(active.remaining) }}</dd></div>
                 </dl>
+                <div v-if="insights && progress" class="BudgetInsights">
+                    <UProgress :model-value="progress.value" :max="100" size="sm" aria-hidden="true"
+                        :color="remainingLabel === 'budget.over' ? 'error' : 'primary'" />
+                    <div class="InsightValues">
+                        <span>{{ t('budget.used', { percent: progress.label }) }}</span>
+                        <span>{{ t('budget.days.' + budgetDayUnit(insights.remainingDays, locale),
+                            { days: insights.remainingDays }) }} (UTC)</span>
+                        <span v-if="insights.dailyRecommendation === null">{{ t('budget.noDaily') }}</span>
+                        <span v-else>{{ t('budget.daily') }} <b>{{ money(insights.dailyRecommendation) }}</b></span>
+                    </div>
+                </div>
+                <small v-else-if="insights === null" role="status">{{ t('budget.insightsUnavailable') }}</small>
             </div>
             <div class="BudgetActions">
                 <CreateBudget :is-current="isCurrent" :project-id="projectId" :cashbox-id="cashboxId" @reconcile="reconcile" />
@@ -101,6 +115,20 @@ small, dt, .note { color: var(--secondary-ink); font-size: .875rem; }
 dl { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(180px,100%),1fr)); gap: 14px; margin-block: 20px 12px; }
 dd, b { font-weight: 600; font-variant-numeric: tabular-nums; }
 dd { font-size: 1.125rem; margin-top: 2px; }
+.BudgetInsights { margin-block: 16px 8px; }
+.InsightValues {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 20px;
+    margin-top: 8px;
+    color: var(--secondary-ink);
+    font-size: .875rem;
+}
+.InsightValues b { color: var(--ink); }
+@media (min-width: 768px) {
+    .InsightValues span:last-child { margin-inline-start: auto; }
+}
 .BudgetActions, li { display: flex; flex-wrap: wrap; align-items: center; gap: 0 20px; font-size: .875rem; }
 .BudgetActions > :first-child { min-width: 0; max-width: 100%; }
 .HistoryToggle { display: inline-flex; gap: 6px; align-items: center; font-weight: 500; border-radius: 4px; }

@@ -45,9 +45,18 @@ function period(input: unknown, cid: number) {
     return { title, description, isActive, cashboxId, amount, startDate, endDate }
 }
 
+// The server serializes both rounded values with Decimal.toFixed().
+function readInsights({ usedPercent, remainingDays, dailyRecommendation }: Record<string, unknown>) {
+    if (typeof usedPercent !== 'string' || !/^-?\d+(?:\.\d{1,2})?$/.test(usedPercent)
+        || typeof remainingDays !== 'number' || !Number.isSafeInteger(remainingDays) || remainingDays < 0
+        || (dailyRecommendation !== null && (typeof dailyRecommendation !== 'string'
+            || !/^\d+(?:\.\d{1,2})?$/.test(dailyRecommendation)))) return null
+    return { usedPercent, remainingDays, dailyRecommendation }
+}
+
 function snapshot(input: unknown, cid: number) {
     const row = record(input)
-    return { ...period(row, cid), spent: decimal(row.spent), remaining: decimal(row.remaining) }
+    return { ...period(row, cid), spent: decimal(row.spent), remaining: decimal(row.remaining), insights: readInsights(row) }
 }
 
 export type BudgetPeriod = ReturnType<typeof period>

@@ -1,3 +1,4 @@
+import { budgetDayUnit, budgetProgress } from '../app/components/widgets/project/info/lib/insights'
 import { budgetAmount, budgetDays } from '../app/components/features/budget-create/lib/input'
 import { useBudget } from '../app/components/widgets/project/info/model/useBudget'
 import { createApp, reactive, nextTick } from 'vue'
@@ -27,10 +28,51 @@ test('budget routes reject invalid scope and distinguish null from missing data'
     await expect(getActiveBudget(1, 2)).rejects.toThrow()
 })
 
+test('BF04 clamps only the bar and preserves decimal digits and plural forms', () => {
+    expect(budgetProgress('3.13', 'ru')).toEqual({ value: 3.13, label: '3,13\u00a0%' })
+    expect(budgetProgress('-10', 'en')).toEqual({ value: 0, label: '−10%' })
+    expect(budgetProgress('120', 'en')).toEqual({ value: 100, label: '120%' })
+    expect(budgetProgress('9007199254740993.01', 'en').label).toBe('9,007,199,254,740,993.01%')
+    for (const locale of ['ru', 'en']) {
+        expect([0, 1, 2, 5, 11, 21].map(n => budgetDayUnit(n, locale))).toEqual(locale === 'ru'
+            ? ['many', 'one', 'few', 'many', 'many', 'one'] : ['other', 'one', 'other', 'other', 'other', 'other'])
+    }
+})
+
+const indicators = { usedPercent: '25', remainingDays: 3, dailyRecommendation: '300' }
+const current = { ...row, amount: '1200', spent: '300', remaining: '900', ...indicators }
+
+test('BF04 reads all indicators in one scoped request and keeps history independent', async () => {
+    const fetcher = client({ data: current })
+    expect(await getActiveBudget(1, 2)).toMatchObject({ insights: indicators })
+    expect(fetcher).toHaveBeenCalledOnce()
+    expect(fetcher.mock.calls[0]?.[0]).toBe('https://api.example.invalid/project/1/cashbox/2/budget')
+    client({ data: [row] })
+    expect((await getBudgetHistory(1, 2))[0]).not.toHaveProperty('insights')
+    client({ data: null })
+    expect(await getActiveBudget(1, 2)).toBeNull()
+    client({}).mockImplementationOnce(async () => Response.json({ code: 'FORBIDDEN' }, { status: 403 }))
+    await expect(getActiveBudget(1, 2)).rejects.toMatchObject({ status: 403 })
+})
+
+test('BF04 null and zero are distinct, invalid indicators only disable insights', async () => {
+    for (const dailyRecommendation of [null, '0']) {
+        client({ data: { ...current, dailyRecommendation } })
+        expect((await getActiveBudget(1, 2))?.insights?.dailyRecommendation).toBe(dailyRecommendation)
+    }
+    for (const patch of [{ usedPercent: 25 }, { remainingDays: -1 }, { remainingDays: 1.5 },
+        { dailyRecommendation: undefined }, { dailyRecommendation: '-1' }, { usedPercent: 'NaN' }]) {
+        client({ data: { ...current, ...patch } })
+        expect(await getActiveBudget(1, 2)).toMatchObject({ remaining: '900', insights: null })
+    }
+    client({ data: { ...current, cashboxId: 99 } })
+    await expect(getActiveBudget(1, 2)).rejects.toThrow()
+})
+
 test('exact read and write, ordered history including duplicate and future rows', async () => {
     const fetcher = client({ data: row })
-    expect(await getActiveBudget(1, 2)).toEqual(row)
-    expect(await createBudget(1, 2, body)).toEqual(row)
+    expect(await getActiveBudget(1, 2)).toEqual({ ...row, insights: null })
+    expect(await createBudget(1, 2, body)).toEqual({ ...row, insights: null })
     const post = fetcher.mock.calls[1]
     expect(post?.[0]).toBe('https://api.example.invalid/project/1/cashbox/2/budget')
     expect(post?.[1].method).toBe('POST')
@@ -86,7 +128,7 @@ test.each(['logout', 'switch', 'delete', 'generation', 'revision', 'retry', 'unm
     const fetcher = client({ data: null })
     let finish = () => {}
     fetcher.mockImplementationOnce(() => new Promise(resolve => {
-        finish = () => resolve(Response.json({ data: row }))
+        finish = () => resolve(Response.json({ data: current }))
     }))
     let state: ReturnType<typeof useBudget> | undefined
     const app = createApp({ setup() { state = useBudget(1, 2); return () => null } })
@@ -104,5 +146,14 @@ test.each(['logout', 'switch', 'delete', 'generation', 'revision', 'retry', 'unm
     await nextTick()
     if (action !== 'unmount') await vi.waitFor(() => expect(state?.loading.value).toBe(false))
     expect(state.active.value).toBe(action === 'retry' ? null : undefined)
+    expect(state.insights.value).toBeUndefined()
+    if (action === 'retry') {
+        fetcher.mockResolvedValueOnce(Response.json({ data: current }))
+        await state.refresh()
+        expect(state.insights.value).toEqual(indicators)
+        Object.assign(boxes, { stale: [2] })
+        expect(state.insights.value).toBeUndefined()
+        expect(fetcher.mock.calls.every(([, options]) => options.method !== 'POST')).toBe(true)
+    }
     if (action !== 'unmount') app.unmount()
 })

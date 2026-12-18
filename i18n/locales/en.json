@@ -1,5 +1,15 @@
 {
     "budget": {
+        "used": "{percent} used",
+        "days": {
+            "one": "{days} day left",
+            "few": "{days} days left",
+            "many": "{days} days left",
+            "other": "{days} days left"
+        },
+        "daily": "Suggested daily spend",
+        "noDaily": "No daily recommendation",
+        "insightsUnavailable": "Budget insights are unavailable. Refresh the budget.",
         "heading": "Budget",
         "local": "local time",
         "limit": "Limit",

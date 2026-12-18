@@ -59,6 +59,7 @@ export function useBudget(pid: number, cid: number) {
     // Revisions change before fetch. The account reference changes after successful refresh.
     watch(() => boxes.revisions[cid], () => { active.value = undefined }, { flush: 'sync' })
     watch(() => boxes.active, () => { if (current()) void refresh() })
-    return { isCurrent: current, active, history, expanded, limit, denied, uncertain, refresh, periods, reconcile,
+    const insights = computed(() => current() && !uncertain.value ? active.value?.insights : undefined)
+    return { isCurrent: current, active, insights, history, expanded, limit, denied, uncertain, refresh, periods, reconcile,
         loading: read.loading, failure: read.failure, listing: list.loading, listFailure: list.failure }
 }
