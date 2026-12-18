@@ -2,7 +2,7 @@
 import { parseDate, type DateValue } from '@internationalized/date'
 import { ref, computed } from 'vue'
 
-const props = defineProps<{ label: string, max: string }>()
+const props = defineProps<{ label: string, max?: string }>()
 const date = defineModel<string>({ required: true })
 const { locale } = useI18n()
 const open = ref(false)
@@ -12,7 +12,7 @@ const display = computed(() => new Intl.DateTimeFormat(locale.value, {
 }).format(value.value.toDate('UTC')))
 
 function select(day: DateValue) {
-    if (day.compare(parseDate(props.max)) <= 0) {
+    if (!props.max || day.compare(parseDate(props.max)) <= 0) {
         date.value = day.toString()
         open.value = false
     }
@@ -26,7 +26,7 @@ function select(day: DateValue) {
             <UButton type="button" variant="outline" color="neutral" icon="i-lucide-calendar-days"
                 :aria-label="label + ' ' + display" :label="display" />
             <template #content>
-                <UCalendar class="SummaryCalendar" :model-value="value" :max-value="parseDate(max)"
+                <UCalendar class="SummaryCalendar" :model-value="value" :max-value="max ? parseDate(max) : undefined"
                     :locale="locale" :aria-label="label" prevent-deselect
                     @update:model-value="day => day && 'compare' in day && select(day)" />
             </template>

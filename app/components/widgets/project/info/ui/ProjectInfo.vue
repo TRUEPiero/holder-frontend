@@ -4,22 +4,22 @@
         <Loader v-if="loading" class="w-[250px]"/>
 
         <div v-else>
-            <div v-if="cashbox" class="CashboxInfo__main" >
-                <UButton variant="soft" @click="cashboxStore.setActive()">{{ $t('summary.back') }}</UButton>
+            <div v-if="cashbox" class="CashboxInfo__main">
+                <button class="AccountBack" type="button" @click="cashboxStore.setActive()">
+                    <UIcon name="i-lucide-arrow-left" /> {{ $t('summary.back') }}
+                </button>
                 <div class="AccountHero">
-                    <h2>{{ cashbox.title }}</h2>
-                    <p>{{ $t('look.current') }}</p>
-                    <strong>{{ formatCurrency(cashbox.balance, $i18n.locale) }}</strong>
-                    <p v-if="cashboxStore.stale.includes(cashbox.id)">{{ $t('ledger.stale') }}</p>
+                    <div class="AccountBalance">
+                        <h2>{{ cashbox.title }}</h2>
+                        <strong><span class="sr-only">{{ $t('look.current') }} </span>{{ formatCurrency(cashbox.balance, $i18n.locale) }}</strong>
+                        <p v-if="cashboxStore.stale.includes(cashbox.id)">{{ $t('ledger.stale') }}</p>
+                    </div>
+                    <Transfer :key="cashbox.id" :project-id="projectId" :cashbox-id="cashbox.id" />
                 </div>
-                <Transfer :key="cashbox.id"
-                    :project-id="projectId"
-                    :cashbox-id="cashbox.id"
-                >
-                    <template #preferences><InterfaceSettings /></template>
-                </Transfer>
 
-                <TransactionHistory />
+                <CashboxBudgetPanel v-if="projectData?.id === projectId && projectStore.id === projectId"
+                    :key="projectStore.generation + '-' + cashbox.id"
+                    :project-id="projectId" :cashbox-id="cashbox.id" />
             </div>
             <div v-else-if="projectData && projectStore.id === projectId && !failure" class="ProjectInfo__main">
                 <ProjectSummary :key="projectStore.generation" :project-id="projectId" />
@@ -31,10 +31,9 @@
 <script setup lang="ts">
 import Loader from '~/components/shared/ui/loader/index.vue';
 import ProjectSummary from './ProjectSummary.vue'
-import { InterfaceSettings } from '~/components/widgets/interface-settings'
+import CashboxBudgetPanel from './CashboxBudgetPanel.vue'
 
 import { TransferModal as Transfer } from '~/components/features/transaction-transfer'
-import { TransactionHistory } from '~/components/features/transaction-history'
 
 import { getById, type Project } from '~/components/entities/project'
 import { useProjectStore } from '~/stores/project';

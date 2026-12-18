@@ -5,29 +5,16 @@
         v-model="isOpen"
     >
         <template #actions>
-            <UCard class="Transfer__ActionBlock"
-                :ui="{body: 'TransferAction__body'}"
-            >
-                <Button 
-                    class="action"
-                    icon="i-lucide-banknote-arrow-down"
-                    color="neutral"
-                    variant="subtle"
-                    :label="t('look.income')"
-                    @click.stop="income" 
-                />
-                <Button 
-                    class="action"
-                    icon="i-lucide-banknote-arrow-up"
-                    color="neutral"
-                    variant="subtle"
-                    :label="t('look.out')"
-                    @click.stop="expense" 
-                />
-            </UCard>
+            <div class="TransferActions">
+                <UButton type="button" icon="i-lucide-arrow-down-left" variant="soft" @click.stop="income">
+                    {{ t('look.income') }}
+                </UButton>
+                <UButton type="button" icon="i-lucide-arrow-up-right" @click.stop="expense">
+                    {{ t('look.out') }}
+                </UButton>
+            </div>
         </template>
 
-        <template #headerActions><slot name="preferences" /></template>
         <template #body>
             <div v-if="cashboxStore.pending" role="status">
                 <p>{{ t('ledger.' + cashboxStore.outcome) }}</p>

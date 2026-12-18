@@ -35,11 +35,21 @@ test.each([
 
 test('account selector emits stable ids and clears a missing option', async () => {
     const items = [{ id: 0, title: 'Outside' }, { id: 87, title: 'Wallet'.repeat(12) }]
-    const wrapper = mount(CashboxSelect, { props: { label: 'From', items, index: 1 } })
+    const wrapper = mount(CashboxSelect, {
+        props: { label: 'From', items, index: 1 },
+        global: { stubs: {
+            UFormField: { template: '<div><slot /><small><slot name="help" /></small></div>' },
+            USelect: { name: 'USelect', props: ['modelValue', 'valueKey'], template: '<button />' }
+        } }
+    })
     expect(wrapper.get('small').text()).toBe(items[1]?.title)
-    await wrapper.get('select').setValue('0')
+    const select = wrapper.getComponent({ name: 'USelect' })
+    expect(select.props('modelValue')).toBe(87)
+    expect(select.props('valueKey')).toBe('id')
+    await select.setValue(0)
     expect(wrapper.emitted('select')).toEqual([[0]])
     await wrapper.setProps({ items: [] })
-    expect(wrapper.get('select').element.value).toBe('')
+    expect(select.props('modelValue')).toBeUndefined()
+    await select.setValue(87)
     expect(wrapper.emitted('select')).toHaveLength(1)
 })

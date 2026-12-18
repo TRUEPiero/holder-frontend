@@ -76,7 +76,11 @@ function mountOverview(count: number) {
     vi.stubGlobal('useI18n', () => ({ t: (key: string) => key, locale }))
     vi.stubGlobal('useToast', () => ({ add: vi.fn() }))
     const wrapper = mount(Summary, { props: { projectId: 1 }, global: {
-        stubs: { UButton: { template: '<button><slot /></button>' } }
+        stubs: {
+            UButton: { template: '<button><slot /></button>' },
+            UCheckbox: { name: 'UCheckbox', props: ['modelValue'], template: '<div />' },
+            UCheckboxGroup: { name: 'UCheckboxGroup', props: ['modelValue', 'items'], template: '<div />' }
+        }
     } })
     return { wrapper, store, locale }
 }
@@ -86,8 +90,10 @@ test('locale updates formatting without losing the account filter or reading aga
     client(fetcher)
     const { wrapper, locale } = mountOverview(2)
     await flushPromises()
-    await wrapper.get('input[type=checkbox]').setValue(false)
-    await wrapper.get('fieldset input').setValue(true)
+    await wrapper.getComponent({ name: 'UCheckbox' }).setValue(false)
+    const accounts = wrapper.getComponent({ name: 'UCheckboxGroup' })
+    expect(accounts.props('items')[0]).toEqual({ value: '1', label: 'Box 0' })
+    await accounts.setValue(['1'])
     await wrapper.get('form').trigger('submit')
     await flushPromises()
     locale.value = 'ru'
@@ -95,7 +101,7 @@ test('locale updates formatting without losing the account filter or reading aga
     expect(wrapper.get('.balance-heading').text()).not.toMatch(/\d+:\d+:\d+/)
     expect(wrapper.get('.period').text()).toContain(Intl.DateTimeFormat().resolvedOptions().timeZone)
     expect(wrapper.get('.period').text()).not.toMatch(/\d+:\d+/)
-    expect(wrapper.get<HTMLInputElement>('fieldset input').element.checked).toBe(true)
+    expect(accounts.props('modelValue')).toEqual(['1'])
     expect(wrapper.get('.balance').text()).toContain('₽')
     expect(fetcher).toHaveBeenCalledTimes(2)
     wrapper.unmount()
@@ -161,8 +167,8 @@ test('latest filters win and removing a selected account clears the snapshot', a
     })
     client(fetcher)
     const { wrapper, store } = mountOverview(2)
-    await wrapper.get('input[type=checkbox]').setValue(false)
-    await wrapper.get('fieldset input').setValue(true)
+    await wrapper.getComponent({ name: 'UCheckbox' }).setValue(false)
+    await wrapper.getComponent({ name: 'UCheckboxGroup' }).setValue(['1'])
     await wrapper.get('form').trigger('submit')
     await wrapper.get('form').trigger('submit')
     await flushPromises()

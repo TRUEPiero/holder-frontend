@@ -5,12 +5,39 @@
     border: 1px solid var(--line);
     .summary { margin: 0; }
 }
+.AccountBack {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: -8px;
+    color: var(--secondary-ink);
+    font-size: .875rem;
+    &:hover { color: var(--accent); }
+}
 .AccountHero {
-    padding: 20px;
-    margin: 16px 0;
-    background: var(--tint);
-    border-radius: var(--panel-radius);
-    h2 { font-size: 1.25rem; font-weight: 650; }
-    p { margin-top: 12px; }
-    strong { font-size: 1.75rem; }
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding-block: 10px 24px;
+}
+.AccountBalance {
+    min-width: 0;
+    h2 { font-weight: 600; }
+    strong {
+        display: block;
+        margin-top: 4px;
+        font-size: clamp(1.375rem, 2.4vw, 2rem);
+        line-height: 1.25;
+        letter-spacing: -.025em;
+        font-variant-numeric: tabular-nums;
+    }
+}
+@media (max-width: 480px) {
+    .AccountBalance {
+        width: 100%;
+        container-type: inline-size;
+        strong { font-size: clamp(1rem, 6.4cqi, 1.375rem); }
+    }
 }

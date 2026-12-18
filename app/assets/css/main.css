@@ -114,14 +114,11 @@ body button:disabled { cursor: not-allowed; }
 body button.bg-primary { color: var(--accent-text); background: var(--accent); }
 body button.bg-primary:hover { background: color-mix(in srgb, var(--accent) 90%, var(--ink)); }
 body button.bg-error { color: var(--panel); }
-body :is(input:not([type=checkbox],[type=radio]), select, textarea, button[role=combobox]) {
+body :is(input:not([type=checkbox],[type=radio]), textarea, button[role=combobox]) {
     font-size: 1rem;
     border-radius: var(--control-radius);
-    background-color: var(--panel);
-    box-shadow: inset 0 0 0 1px var(--secondary-ink);
 }
-body input[aria-invalid=true] { box-shadow: inset 0 0 0 2px var(--ui-error); }
-body :is(input[type=checkbox], input[type=radio]) { accent-color: var(--accent); }
+body :is(input, textarea, button[role=combobox]):focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 body [role=alert] { color: var(--ui-error); overflow-wrap: anywhere; }
 body :is(h1,h2,h3,strong,td,button) { overflow-wrap: anywhere; }
 body h1 { font-size: clamp(1.5rem, 3vw, 1.85rem); font-weight: 700; letter-spacing: -.025em; }

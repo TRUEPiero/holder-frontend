@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import SummaryDate from './SummaryDate.vue'
+import SummaryDate from '~/components/shared/ui/CalendarField.vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { getProjectSummary, type ProjectSummaryData } from '~/components/entities/project'
 import { failureKey, useRequest } from '~/composables/request'
@@ -8,9 +8,17 @@ import { calendarDate, initialFilters, summaryQuery, widths, type Filters } from
 
 const props = defineProps<{ projectId: number }>()
 const store = useCashboxStore()
+const accounts = computed(() => store.cashboxes.map(box => ({ value: String(box.id), label: box.title })))
 const { t, locale } = useI18n()
 const zone = Intl.DateTimeFormat().resolvedOptions().timeZone
 const draft = ref(initialFilters(new Date()))
+const selectedAccounts = computed({
+    get: () => draft.value.ids.map(String),
+    set(values: string[]) {
+        const selected = new Set(values)
+        draft.value.ids = store.cashboxes.filter(box => selected.has(String(box.id))).map(box => box.id)
+    }
+})
 const applied = ref<Filters>()
 const result = ref<ProjectSummaryData>()
 const { run, loading, failure } = useRequest()
@@ -83,13 +91,9 @@ onMounted(() => load(draft.value))
                     <SummaryDate v-model="draft.to" :label="t('summary.to')" :max="calendarDate(new Date())" />
                 </div>
                 <span class="text-sm text-muted">{{ zone }}</span>
-                <label><input v-model="draft.all" type="checkbox"> {{ t('summary.all') }}</label>
-                <fieldset v-if="!draft.all">
-                    <legend>{{ t('summary.choose') }}</legend>
-                    <label v-for="box in store.cashboxes" :key="box.id">
-                        <input v-model="draft.ids" type="checkbox" :value="box.id"> {{ box.title }}
-                    </label>
-                </fieldset>
+                <UCheckbox v-model="draft.all" :label="t('summary.all')" />
+                <UCheckboxGroup v-if="!draft.all" v-model="selectedAccounts" class="FilterAccounts"
+                    :legend="t('summary.choose')" :items="accounts" />
                 <div class="FilterActions">
                     <UButton type="submit" :disabled="!valid">{{ t('summary.apply') }}</UButton>
                     <UButton type="button" variant="outline" @click="reset">{{ t('summary.reset') }}</UButton>
@@ -151,11 +155,9 @@ h2 { font-size: 1.2rem; }
 h3 { padding-top: .6rem; border-top: 1px solid var(--ui-border); }
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .row { justify-content: space-between; }
-fieldset { width: 100%; min-width: 0; max-height: 12rem; overflow: auto; }
-label { display: block; min-width: 0; }
+.FilterAccounts { min-width: 0; max-height: 12rem; overflow: auto; padding: 4px; overflow-wrap: anywhere; }
 .Dates { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(144px,100%),1fr)); gap: 12px; }
 form { display: grid; gap: 12px; padding: 16px; background: var(--canvas); border-radius: var(--inner-radius); }
-form label { display: flex; gap: 8px; align-items: center; min-height: 36px; }
 .FilterActions { display: flex; flex-wrap: wrap; gap: 8px; }
 .Filters { border-radius: var(--inner-radius); }
 summary { display: flex; align-items: center; gap: .6rem; color: var(--accent); min-height: 44px; cursor: pointer; font-weight: 600; }

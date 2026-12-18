@@ -1,10 +1,15 @@
-.Transfer__ActionBlock { margin: 16px 0; }
-.TransferAction__body {
+.TransferActions {
     display: flex;
     flex-wrap: wrap;
-    padding: 8px;
     gap: 8px;
-    .action { flex: 1 1 130px; flex-direction: column; white-space: normal; min-height: 76px; }
+    button { padding-inline: 12px; justify-content: center; }
+    @media (pointer: fine) {
+        button[data-slot=base] { min-height: 36px; }
+    }
+    @media (max-width: 420px) {
+        width: 100%;
+        button[data-slot=base] { flex: 1 0 auto; padding-inline: 8px; gap: 4px; font-size: .8125rem; }
+    }
 }
 .TransferForm {
     display: flex;

@@ -1,12 +1,10 @@
 <template>
-    <label class="AccountChoice">
-        <span>{{ label }}</span>
-        <select :value="items[index]?.id ?? ''" required @change="select">
-            <option value="" disabled>—</option>
-            <option v-for="item in items" :key="item.id" :value="item.id">{{ item.title }}</option>
-        </select>
-        <small v-if="(items[index]?.title.length ?? 0) > 24">{{ items[index]?.title }}</small>
-    </label>
+    <UFormField class="AccountChoice" :label="label">
+        <USelect class="w-full" :items="items" label-key="title" value-key="id"
+            :model-value="items[index]?.id" :aria-label="label" placeholder="—" required
+            :ui="{ itemLabel: 'whitespace-normal break-words' }" @update:model-value="select" />
+        <template v-if="(items[index]?.title.length ?? 0) > 24" #help>{{ items[index]?.title }}</template>
+    </UFormField>
 </template>
 
 <script setup lang="ts">
@@ -16,11 +14,8 @@ const props = defineProps<{
     index: number
 }>()
 const emit = defineEmits<{ select: [id: number] }>()
-function select(event: Event) {
-    const target = event.target
-    if (!(target instanceof HTMLSelectElement)) return
-    const item = props.items.find(option => String(option.id) === target.value)
-    if (item) emit('select', item.id)
+function select(id: unknown) {
+    if (typeof id === 'number' && props.items.some(item => item.id === id)) emit('select', id)
 }
 </script>
 

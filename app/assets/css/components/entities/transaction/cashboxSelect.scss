@@ -1,9 +1,4 @@
 .AccountChoice {
-    display: grid;
-    gap: 6px;
     min-width: 0;
-    font-weight: 600;
-    font-size: .875rem;
-    select { width: 100%; padding: 8px 12px; color: var(--ink); }
-    small { overflow-wrap: anywhere; color: var(--secondary-ink); }
+    overflow-wrap: anywhere;
 }

@@ -1,6 +1,7 @@
 <template>
     <UInput
         class="Input"
+        inputmode="decimal"
         :ui="{base: 'Input__base'}"
         v-model="value" 
     />

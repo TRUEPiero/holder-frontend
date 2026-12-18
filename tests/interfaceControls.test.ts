@@ -2,7 +2,7 @@ import { mount } from '@vue/test-utils'
 import { parseDate } from '@internationalized/date'
 import { afterEach, expect, test, vi } from 'vitest'
 import ActionButton from '../app/components/shared/ui/ActionButton.vue'
-import SummaryDate from '../app/components/widgets/project/info/ui/SummaryDate.vue'
+import SummaryDate from '../app/components/shared/ui/CalendarField.vue'
 
 afterEach(() => { vi.unstubAllGlobals() })
 
