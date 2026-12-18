@@ -2,11 +2,9 @@ import * as z from 'zod'
 
 export function useForm() {
     
-    const { t } = useI18n();
-
     const schema = z.object({
-        login: z.email(t('auth.form.validation.invalid_email')),
-        password: z.string(t('auth.form.validation.pass_required')).min(8, t('auth.form.validation.pass_min_char')),
+        login: z.email('auth.form.validation.invalid_email'),
+        password: z.string('auth.form.validation.pass_required').min(8, 'auth.form.validation.pass_min_char'),
     })
 
     type Schema = z.output<typeof schema>

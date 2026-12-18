@@ -4,10 +4,12 @@
             <Input v-model="state.name" type="text" :placeholder="t('register.form.enter_name')"/>
         </UFormField>
         <UFormField class="RegisterForm__field" :label="t('register.form.email')" name="email">
+            <template #error="{ error }"><span v-if="typeof error === 'string'">{{ t(error) }}</span></template>
             <Input v-model="state.email" type="text" :placeholder="t('register.form.enter_email')" disabled/>
         </UFormField>
 
         <UFormField class="RegisterForm__field" :label="t('register.form.password')" name="password">
+            <template #error="{ error }"><span v-if="typeof error === 'string'">{{ t(error) }}</span></template>
             <InputPassword v-model="state.password" :placeholder="t('register.form.enter_password')"/>
         </UFormField>
         <UFormField class="RegisterForm__field" :label="t('register.form.password_verify')" name="password_verify">

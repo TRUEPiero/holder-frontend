@@ -74,7 +74,7 @@ const projectId = ref<number>();
 
 const UDropdownMenu = resolveComponent('UDropdownMenu');
 
-const columns: TableColumn<Project>[] = [
+const columns = computed<TableColumn<Project>[]>(() => [
     {
         accessorKey: 'title',
         header: t('project.table.field.title'),
@@ -116,7 +116,7 @@ const columns: TableColumn<Project>[] = [
             )
         },
     }
-];
+]);
 
 const { loading, run, failure } = useRequest();
 const data = ref<Project[]>([]);

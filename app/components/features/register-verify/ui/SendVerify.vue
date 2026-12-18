@@ -6,10 +6,12 @@
         @submit="submit"
     >
         <UFormField class="RegisterForm__field" :label="t('register.verify.form.email')" name="email">
+            <template #error="{ error }"><span v-if="typeof error === 'string'">{{ t(error) }}</span></template>
             <Input v-model="state.email" :disabled="sended || loading" type="text" :placeholder="t('register.verify.form.enter_email')"/>
         </UFormField>
 
         <UFormField v-if="sended" class="RegisterForm__field" :label="t('register.verify.form.verify_code')" name="verify_code">
+            <template #error="{ error }"><span v-if="typeof error === 'string'">{{ t(error) }}</span></template>
             <Input v-model="state.verify_code" type="text" :placeholder="t('register.verify.form.enter_code')"/>
         </UFormField>
 

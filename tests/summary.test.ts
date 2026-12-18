@@ -72,13 +72,31 @@ function mountOverview(count: number) {
     const store = reactive({ cashboxes: Array.from({ length: count }, (_, i) =>
         ({ id: i + 1, title: 'Box ' + i, balance: '42' })) })
     vi.stubGlobal('useCashboxStore', () => store)
-    vi.stubGlobal('useI18n', () => ({ t: (key: string) => key, locale: ref('en') }))
+    const locale = ref('en')
+    vi.stubGlobal('useI18n', () => ({ t: (key: string) => key, locale }))
     vi.stubGlobal('useToast', () => ({ add: vi.fn() }))
     const wrapper = mount(Summary, { props: { projectId: 1 }, global: {
         stubs: { UButton: { template: '<button><slot /></button>' } }
     } })
-    return { wrapper, store }
+    return { wrapper, store, locale }
 }
+
+test('locale updates formatting without losing the account filter or reading again', async () => {
+    const fetcher = vi.fn(async (url: string) => Response.json({ data: snapshot(url) }))
+    client(fetcher)
+    const { wrapper, locale } = mountOverview(2)
+    await flushPromises()
+    await wrapper.get('input[type=checkbox]').setValue(false)
+    await wrapper.get('fieldset input').setValue(true)
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+    locale.value = 'ru'
+    await flushPromises()
+    expect(wrapper.get<HTMLInputElement>('fieldset input').element.checked).toBe(true)
+    expect(wrapper.get('.balance').text()).toContain('₽')
+    expect(fetcher).toHaveBeenCalledTimes(2)
+    wrapper.unmount()
+})
 
 test.each([1, 30])('one read for %i accounts, fresh read on return, no balance mutation', async count => {
     const fetcher = vi.fn(async (url: string) => Response.json({ data: snapshot(url) }))

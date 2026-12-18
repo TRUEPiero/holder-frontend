@@ -10,7 +10,9 @@
                 <Transfer :key="cashbox.id"
                     :project-id="projectId"
                     :cashbox-id="cashbox.id"
-                />
+                >
+                    <template #language><LanguageSwitch /></template>
+                </Transfer>
 
                 <TransactionHistory />
             </div>
@@ -24,6 +26,7 @@
 <script setup lang="ts">
 import Loader from '~/components/shared/ui/loader/index.vue';
 import ProjectSummary from './ProjectSummary.vue'
+import { LanguageSwitch } from '~/components/features/language-switch'
 
 import { TransferModal as Transfer } from '~/components/features/transaction-transfer'
 import { TransactionHistory } from '~/components/features/transaction-history'

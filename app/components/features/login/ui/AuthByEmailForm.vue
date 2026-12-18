@@ -6,9 +6,11 @@
         @submit="submit"
     >
         <UFormField class="AuthForm__field" :label="t('auth.form.login')" name="login">
+            <template #error="{ error }"><span v-if="typeof error === 'string'">{{ t(error) }}</span></template>
             <Input v-model="state.login" type="text" :placeholder="t('auth.form.enter_login')"/>
         </UFormField>
         <UFormField class="AuthForm__field" :label="t('auth.form.password')" name="password">
+            <template #error="{ error }"><span v-if="typeof error === 'string'">{{ t(error) }}</span></template>
             <InputPassword v-model="state.password" :placeholder="t('auth.form.enter_pass')"/>
         </UFormField>
         <div class="AuthForm__footer">

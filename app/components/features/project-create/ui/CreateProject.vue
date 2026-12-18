@@ -8,6 +8,7 @@
         <template #body>
             <UForm class="CreateProjectForm" :state="state" :schema="schema" @submit="submit">
                 <UFormField class="field" :label="t('project.create.form.title')" name="title" required>
+                    <template #error="{ error }"><span v-if="typeof error === 'string'">{{ t(error) }}</span></template>
                     <Input v-model="state.title"/>
                 </UFormField>
 

@@ -1,4 +1,8 @@
 {
+    "language": {
+        "label": "Interface language",
+        "error": "Translation unavailable. Select the language to retry."
+    },
     "summary": {
         "title": "Project overview",
         "back": "Back to overview",

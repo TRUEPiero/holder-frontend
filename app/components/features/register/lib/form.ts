@@ -7,12 +7,10 @@ export function useForm(
     }
 ) {
 
-    const { t } = useI18n();
-
     const schema = z.object({
         name: z.string(),
-        email: z.email(),
-        password: z.string().min(8, t('register.form.validation.pass_min_char')),
+        email: z.email('register.verify.form.validation.invalid_email'),
+        password: z.string().min(8, 'register.form.validation.pass_min_char'),
         verify_code: z.string()
     });
 

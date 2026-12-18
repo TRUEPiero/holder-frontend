@@ -1,10 +1,8 @@
 import * as z from 'zod'
 
 export function useForm() {
-    const {t} = useI18n();
-
     const schema = z.object({
-        title: z.string().nonempty(t('cashbox.create.form.validation.title_required')),
+        title: z.string().nonempty('cashbox.create.form.validation.title_required'),
         description: z.string()
     })
 

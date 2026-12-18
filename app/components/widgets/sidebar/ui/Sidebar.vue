@@ -22,8 +22,8 @@
             />
         </template>
 
-        <template #content>
-
+        <template #default>
+            <LanguageSwitch class="self-center" />
         </template>
 
         <template #footer>
@@ -56,6 +56,7 @@ import Button from '~/components/shared/ui/button/index.vue'
 import { useToggle } from '../lib/toggle';
 import type { DropdownMenuItem } from '@nuxt/ui';
 import { unauthorize } from '~/components/entities/user'
+import { LanguageSwitch } from '~/components/features/language-switch'
 
 const { t } = useI18n();
 const localePath = useLocalePath()
@@ -64,7 +65,7 @@ const userStore = useUserStore();
 const {open, toggleSidebar} = useToggle();
 
 const { loading, run } = useRequest();
-const footerDropdownItems = ref<DropdownMenuItem[][]>([
+const footerDropdownItems = computed<DropdownMenuItem[][]>(() => [
     [
         {
             icon: 'i-lucide-log-out',
@@ -81,10 +82,11 @@ const goToList = () => router.push(localePath('/project/list'));
 const logout = async () => {
     if (loading.value) return
 
-    const unauthorized = await run(() => unauthorize());
-    if(!unauthorized) return;
-
-    await router.push(localePath('/login'))
+    // Clearing the user unmounts the sidebar, so run() discards its result.
+    const login = localePath('/login')
+    await run(async () => {
+        if (await unauthorize()) await router.replace(login)
+    })
 
 }
 </script>

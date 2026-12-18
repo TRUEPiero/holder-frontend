@@ -1,8 +1,15 @@
 import { authorize } from '~/components/entities/user'
 import { ApiFailure } from '~/composables/api'
 import { guestDestination } from '~/composables/signup'
+import { legacyTarget } from '~/utils/interfaceLocale'
 
 export default defineNuxtRouteMiddleware(async (to) => {
+    if (to.path === '/en' || to.path.startsWith('/en/')) {
+        const path = legacyTarget(to.path)
+        if (!path) throw createError({ statusCode: 404 })
+        if (import.meta.server) return
+        return navigateTo({ path, query: to.query, hash: to.hash }, { replace: true })
+    }
     if (import.meta.server) return
     const localePath = useLocalePath()
     const page = String(useRouteBaseName()(to) ?? '')

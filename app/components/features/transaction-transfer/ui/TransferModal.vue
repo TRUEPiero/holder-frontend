@@ -28,6 +28,7 @@
         </template>
 
         <template #body>
+            <slot name="language" />
             <div v-if="cashboxStore.pending" role="status">
                 <p>{{ t('ledger.' + cashboxStore.outcome) }}</p>
                 <p>{{ cashboxStore.pending.amount }} ₽</p>
@@ -48,6 +49,7 @@
                     @select="setToId"
                 />
                 <UFormField class="field" :label="t('transaction.transfer.form.amount')" name="amount" required>
+                    <template #error="{ error }"><span v-if="typeof error === 'string'">{{ t(error) }}</span></template>
                     <AmountInput v-model="state.amount"/>
                 </UFormField>
                 <UFormField class="field" :label="t('transaction.transfer.form.description')" name="description">
