@@ -2,7 +2,7 @@
     <Modal v-model="isOpen" :title="t('project.create.header')" :description="t('project.create.description')">
 
         <template #actions>
-            <Button :aria-label="t('project.create.header')" :icon="'i-lucide-circle-plus'" @click="openModal" />
+            <Button :label="t('project.create.header')" :icon="'i-lucide-circle-plus'" @click="openModal" />
         </template>
 
         <template #body>
@@ -13,6 +13,7 @@
                 </UFormField>
 
                 <div class="BaseModal__footer">
+                    <Button type="button" variant="outline" :label="t('look.cancel')" @click="closeModal" />
                     <Button :label="t('project.create.form.submit')" type="submit"/>
                 </div>
             </UForm>

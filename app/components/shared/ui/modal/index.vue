@@ -3,10 +3,10 @@
         :title="title"
         :description="description"
         v-model:open="isOpen"
-        class="BaseModal"    
-        :ui="{header: 'BaseModal__header', body: 'BaseModal__body'}"
+        :ui="{content: 'BaseModal', header: 'BaseModal__header', body: 'BaseModal__body'}"
     >
         <slot name="actions"/>
+        <template #actions><slot name="headerActions" /></template>
 
         <template #body>
             <slot name="body"/>

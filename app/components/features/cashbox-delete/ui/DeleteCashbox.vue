@@ -1,10 +1,11 @@
 <template>
     <Modal v-model="isOpen" :title="t('cashbox.delete.header')" :description="t('cashbox.delete.description')">
         <template #actions>
-            <Button class="action" icon="i-lucide-trash" :aria-label="t('cashbox.delete.header')" variant="soft" @click.stop="openModal()"/>
+            <ActionButton action="delete" color="error" :aria-label="t('cashbox.delete.header')" @click.stop="openModal()"/>
         </template>
 
         <template #body>
+            <strong>{{ title }}</strong>
             <p>{{ t('cashbox.delete.content') }}</p>
 
             <div class="BaseModal__footer">
@@ -16,6 +17,7 @@
 </template>
 
 <script setup lang="ts">
+import ActionButton from '~/components/shared/ui/ActionButton.vue'
 import Modal from '~/components/shared/ui/modal/index.vue'
 import Button from '~/components/shared/ui/button/index.vue'
 
@@ -24,6 +26,7 @@ import { deleteCashbox } from '~/components/entities/cashbox'
 import { useModal } from '~/components/shared/lib/modal';
 
 const props = defineProps<{
+    title?: string
     projectId: number,
     cashboxId: number
 }>()

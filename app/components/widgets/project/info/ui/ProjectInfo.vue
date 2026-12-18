@@ -4,14 +4,19 @@
         <Loader v-if="loading" class="w-[250px]"/>
 
         <div v-else>
-            <p class="ProjectInfo__header">{{ projectData?.title }}</p>
             <div v-if="cashbox" class="CashboxInfo__main" >
                 <UButton variant="soft" @click="cashboxStore.setActive()">{{ $t('summary.back') }}</UButton>
+                <div class="AccountHero">
+                    <h2>{{ cashbox.title }}</h2>
+                    <p>{{ $t('look.current') }}</p>
+                    <strong>{{ formatCurrency(cashbox.balance, $i18n.locale) }}</strong>
+                    <p v-if="cashboxStore.stale.includes(cashbox.id)">{{ $t('ledger.stale') }}</p>
+                </div>
                 <Transfer :key="cashbox.id"
                     :project-id="projectId"
                     :cashbox-id="cashbox.id"
                 >
-                    <template #language><LanguageSwitch /></template>
+                    <template #preferences><InterfaceSettings /></template>
                 </Transfer>
 
                 <TransactionHistory />
@@ -26,7 +31,7 @@
 <script setup lang="ts">
 import Loader from '~/components/shared/ui/loader/index.vue';
 import ProjectSummary from './ProjectSummary.vue'
-import { LanguageSwitch } from '~/components/features/language-switch'
+import { InterfaceSettings } from '~/components/widgets/interface-settings'
 
 import { TransferModal as Transfer } from '~/components/features/transaction-transfer'
 import { TransactionHistory } from '~/components/features/transaction-history'

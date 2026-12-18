@@ -1,5 +1,11 @@
 .GroupSetting {
-    & .field + .field {
-        margin-top: 10px;
+    display: grid;
+    gap: 16px;
+    .field:has([role=switch]) {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        min-height: 44px;
     }
 }

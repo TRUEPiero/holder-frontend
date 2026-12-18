@@ -1,30 +1,27 @@
 <template>
-    <Button
+    <ActionButton
         v-if="!editing"
-        icon="i-lucide-edit" :aria-label="$t('cashbox.edit')"
-        variant="soft"
+        action="edit" :aria-label="$t('cashbox.edit')"
         @click.stop="emits('start')"
     />
 
     <template v-else>
-        <Button
-            icon="i-lucide-check" :aria-label="$t('settings.save')"
-            variant="soft"
+        <ActionButton
+            action="save" :aria-label="$t('settings.save')"
             :disabled="!changed || loading"
             @click.stop="emits('save')"
         />
 
-        <Button
-            icon="i-lucide-x" :aria-label="$t('project.edit.cancel')"
+        <ActionButton
+            action="cancel" :aria-label="$t('project.edit.cancel')"
             color="error"
-            variant="soft"
             @click.stop="emits('cancel')"
         />
     </template>
 </template>
 
 <script setup lang="ts">
-import Button from '~/components/shared/ui/button/index.vue';
+import ActionButton from '~/components/shared/ui/ActionButton.vue'
 
 const props = defineProps<{
     editing: boolean

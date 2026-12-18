@@ -1,25 +1,19 @@
 .ProjectTable {
-    display: flex;
-    gap: 20px;
-    
-    &__main {
-        width: 100%;
-        height: calc(100vh - 72px);
-        display: flex;
-        flex-direction: column;
-        gap: 20px;
-    }
-
-    &__base {
-        height: 100%;
-    }
-
-    &__root {
-        width: 100%;
+    .ActionBlock { align-items: center; justify-content: space-between; flex-wrap: wrap; margin-bottom: 16px; }
+    &__main { display: flex; flex-direction: column; max-height: max(360px, calc(100dvh - 65px - 2 * clamp(16px, 1.5vw, 24px))); }
+    &__base { min-height: 0; display: flex; }
+    &__root { width: 100%; overflow: auto; background: var(--panel); border-radius: var(--panel-radius); }
+    table { width: 100%; table-layout: fixed; }
+    th, td { padding: 6px 16px; white-space: normal; font-size: 1rem; }
+    th { font-size: .875rem; color: var(--secondary-ink); background: var(--ui-bg-muted); }
+    th:nth-child(2), td:nth-child(2) { text-align: right; font-weight: 600; }
+    td:first-child button { text-decoration: none; color: var(--accent); }
+    th:last-child, td:last-child:not([colspan]) { width: 82px; text-align: right; }
+    &__pagination { display: flex; justify-content: flex-end; margin-top: 16px; flex-shrink: 0; }
+    @media (max-width: 600px) {
+        &__pagination { justify-content: center; margin-top: 12px; padding-bottom: max(16px, env(safe-area-inset-bottom)); }
+        th, td { padding: 6px 8px; font-size: .875rem; }
+        th:last-child, td:last-child:not([colspan]) { width: 62px; }
     }
 }
-
-.ActionBlock {
-    display: flex;
-    gap: 10px;
-}
+.ActionBlock { display: flex; gap: 8px; }

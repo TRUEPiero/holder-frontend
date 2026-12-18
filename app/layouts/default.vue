@@ -1,16 +1,14 @@
 <template>
     <UMain v-if="user.user" :key="user.user.id" class="DefaultLayout">
-        <Sidebar />
-        <div class="ProjectContainer rounded-xl ring ring-default bg-default">
-            <LanguageSwitch class="self-end lg:hidden" />
+        <AppHeader />
+        <div class="ProjectContainer WorkspaceWidth">
             <slot />
         </div>
     </UMain>
 </template>
 
 <script setup lang="ts">
-import { Sidebar } from '~/components/widgets/sidebar'
-import { LanguageSwitch } from '~/components/features/language-switch'
+import { AppHeader } from '~/components/widgets/app-header'
 const user = useUserStore()
 </script>
 

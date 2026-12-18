@@ -1,6 +1,6 @@
 <template>
     <Modal 
-        :title="t('transaction.transfer.header')" 
+        :title="actionTitle"
         :description="t('transaction.transfer.description')" 
         v-model="isOpen"
     >
@@ -13,7 +13,7 @@
                     icon="i-lucide-banknote-arrow-down"
                     color="neutral"
                     variant="subtle"
-                    :label="t('transaction.income')"
+                    :label="t('look.income')"
                     @click.stop="income" 
                 />
                 <Button 
@@ -21,14 +21,14 @@
                     icon="i-lucide-banknote-arrow-up"
                     color="neutral"
                     variant="subtle"
-                    :label="t('transaction.transfer.header')"
+                    :label="t('look.out')"
                     @click.stop="expense" 
                 />
             </UCard>
         </template>
 
+        <template #headerActions><slot name="preferences" /></template>
         <template #body>
-            <slot name="language" />
             <div v-if="cashboxStore.pending" role="status">
                 <p>{{ t('ledger.' + cashboxStore.outcome) }}</p>
                 <p>{{ cashboxStore.pending.amount }} ₽</p>
@@ -39,15 +39,16 @@
             </div>
             <UForm v-else class="TransferForm" :state="state" :schema="schema" @submit="submit">
                 <SelectCashbox
-                    :items="fromItems"
+                    :label="t('look.from')" :items="fromItems"
                     :index="fromIndex"
                     @select="setFromId"
                 />
                 <SelectCashbox
-                    :items="toItems"
+                    :label="t('look.to')" :items="toItems"
                     :index="toIndex"
                     @select="setToId"
                 />
+                <p v-if="!pairValid" role="alert">{{ t('look.invalid') }}</p>
                 <UFormField class="field" :label="t('transaction.transfer.form.amount')" name="amount" required>
                     <template #error="{ error }"><span v-if="typeof error === 'string'">{{ t(error) }}</span></template>
                     <AmountInput v-model="state.amount"/>
@@ -57,7 +58,7 @@
                 </UFormField>
 
                 <UFormField class="field" :label="t('transaction.transfer.form.tag')" name="tag"> 
-                    <UInputMenu 
+                    <UInputMenu class="w-full"
                         :items="tags"
                         v-model="tag"
                         create-item
@@ -66,7 +67,8 @@
                 </UFormField>
 
                 <div class="BaseModal__footer">
-                    <Button :disabled="loading" :label="t('transaction.transfer.form.submit')" type="submit"/>
+                    <Button type="button" variant="outline" :label="t('look.cancel')" @click="closeModal" />
+                    <Button :disabled="loading || !pairValid" :label="actionTitle" type="submit"/>
                 </div>
             </UForm>
         </template>
@@ -105,6 +107,9 @@ const { state, schema, resetForm } = useForm();
 const { isOpen, openModal, closeModal } = useModal();
 const { tags, tag, createTag, fetchTags } = useTags(props.projectId);
 const { fromId, toId, fromItems, toItems, fromIndex, toIndex, setActiveIds, setFromId, setToId } = useCashboxes(() => cashboxStore.cashboxes);
+
+const pairValid = computed(() => validPair(cashboxStore.cashboxes, fromId.value, toId.value))
+const actionTitle = computed(() => t(!fromId.value ? 'look.receive' : !toId.value ? 'look.pay' : 'look.move'))
 
 const { loading, run } = useRequest();
 

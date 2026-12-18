@@ -1,14 +1,14 @@
 <template>
-    <p v-if="failure" role="alert">{{ $t(failureKey(failure)) }}</p>
+    <p v-if="failure" role="alert">{{ $t(failureKey(failure)) }} <UButton variant="outline" @click="getCashboxes">{{ $t('summary.retry') }}</UButton></p>
     <div class="CashboxListMain">
         <UCard 
             class="CashboxList"
-            variant="subtle"
+            variant="outline"
             :ui="{
                 body: 'CashboxList__body'
             }"
         >
-            <!-- action component -->
+            <h2 class="SectionTitle">{{ t('look.accounts') }}</h2>
             <div class="ActionBlock">
                 <CreateCashbox :project-id="props.projectId" @created="getCashboxes"/>
 
@@ -25,20 +25,9 @@
                     class="h-[140px]"
                 />
                 
-                <UTree
-                    :model-value="cashboxStore.active ?? undefined"
-                    :items="filteredCashboxes"
-                    label-key="title"
-                    @update:model-value="setActiveCashbox"
-                    :ui="{root: 'CashboxesTree', item: 'CashboxesTree__item', link: 'CashboxesTree__link'}"
-                >
-                    <template #item="{item}">
-                        <CashboxItem
-                            :project-id="projectId"
-                            :cashbox-id="item.id"
-                        />
-                    </template>
-                </UTree>
+                <p v-if="!loading && !failure && !filteredCashboxes.length">{{ t('look.empty') }}</p>
+                <CashboxItem v-for="item in filteredCashboxes" :key="item.id"
+                    :project-id="projectId" :cashbox-id="item.id" @selected="emit('selected')" />
             </div>
         </UCard>
     </div>
@@ -53,6 +42,7 @@ import { CreateCashbox } from '~/components/features/cashbox-create'
 
 import { getByProject, type Cashbox } from '~/components/entities/cashbox'
 
+const emit = defineEmits<{ selected: [] }>()
 const props = defineProps<{
     projectId: number
 }>()
@@ -77,9 +67,6 @@ const filteredCashboxes = computed(() => {
     })
 })
 
-const setActiveCashbox = (data?: Cashbox) => {
-    cashboxStore.setActive(data);
-}
 
 const getCashboxes = async () => {
     const generation = project.generation

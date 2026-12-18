@@ -11,7 +11,7 @@ const languages = { ru: 'Русский', en: 'English' } as const
                 :lang="code" :aria-label="label" :title="label"
                 :aria-pressed="locale === code" :aria-disabled="busy"
                 @click="select(code)">
-                {{ code.toUpperCase() }}
+                {{ label }}
             </button>
         </div>
         <p v-if="failed" role="alert">{{ t('language.error') }}</p>
@@ -20,9 +20,9 @@ const languages = { ru: 'Русский', en: 'English' } as const
 
 <style scoped>
 .language-switch { max-width: 100%; overflow-wrap: anywhere; }
-[role=group] { display: inline-flex; gap: .125rem; padding: .125rem; border-radius: .6rem; background: var(--ui-bg-elevated); }
-button { min-width: 2rem; min-height: 2rem; border-radius: .45rem; font-size: .75rem; cursor: pointer; }
-button[aria-pressed=true] { background: var(--ui-bg); color: var(--ui-text-highlighted); font-weight: 700; text-decoration: underline; text-underline-offset: .2rem; }
+[role=group] { display: flex; gap: 4px; padding: 4px; border-radius: var(--inner-radius); background: var(--canvas); }
+button { flex: 1; border-radius: var(--control-radius); font-size: .875rem; }
+button[aria-pressed=true] { background: var(--ui-bg); color: var(--accent); font-weight: 600; box-shadow: 0 1px 3px var(--line); }
 button:focus-visible { outline: 2px solid var(--ui-primary); }
 [role=alert] { font-size: .8rem; }
 </style>

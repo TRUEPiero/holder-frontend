@@ -5,6 +5,7 @@
         :schema="sended ? schema_step2 : schema_step1"
         @submit="submit"
     >
+        <p role="status">{{ sended ? t('look.step2', { email: state.email }) : t('look.step1') }}</p>
         <UFormField class="RegisterForm__field" :label="t('register.verify.form.email')" name="email">
             <template #error="{ error }"><span v-if="typeof error === 'string'">{{ t(error) }}</span></template>
             <Input v-model="state.email" :disabled="sended || loading" type="text" :placeholder="t('register.verify.form.enter_email')"/>
@@ -16,7 +17,7 @@
         </UFormField>
 
         <div class="RegisterForm__footer">
-            <Button :label="t('register.verify.form.submit')" :disabled="loading" type="submit"/>
+            <Button :label="t(sended ? 'look.check' : 'look.send')" :disabled="loading" type="submit"/>
         </div>
     </UForm>
 </template>

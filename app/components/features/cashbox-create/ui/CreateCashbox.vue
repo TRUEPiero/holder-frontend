@@ -2,7 +2,7 @@
     <Modal v-model="isOpen" :title="t('cashbox.create.header')" :description="t('cashbox.create.description')">
 
         <template #actions>
-            <Button :label="t('cashbox.create.add')" @click="openModal" />
+            <Button :label="t('look.newBox')" icon="i-lucide-plus" @click="openModal" />
         </template>
         
         <template #body>
@@ -17,6 +17,7 @@
                 </UFormField>
 
                 <div class="BaseModal__footer">
+                    <Button type="button" variant="outline" :label="t('look.cancel')" @click="closeModal" />
                     <Button :label="t('cashbox.create.form.submit')" type="submit"/>
                 </div>
             </UForm>

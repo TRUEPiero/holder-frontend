@@ -3,31 +3,16 @@
         <div class="CashboxItem"
              v-if="cashbox"    
         >
-            <UCard
-                class="CashboxItem__card"
-                :ui="{body: 'CashboxCard__root'}"
-            >               
-                <CashboxField v-model="editData"
-                    :edit="edit"
-                    :is-editable="true"
-                    :cashbox="cashbox"
-                    name="title"
-                />
-
-                <CashboxField v-model="editData"
-                    :edit="edit"
-                    :is-editable="true"
-                    :cashbox="cashbox"
-                    name="description"
-                />
-                
-                <CashboxField v-model="editData"
-                    :value="formatCurrency(cashbox.balance, $i18n.locale)"
-                    :is-editable="false"
-                    :cashbox="cashbox"
-                    name="balance"
-                />
-            </UCard>
+            <button v-if="!edit" type="button" class="AccountLink"
+                :aria-pressed="cashboxStore.activeId === cashboxId" @click="cashboxStore.setActive(cashbox); emit('selected')">
+                <span>{{ cashbox.title }}</span>
+                <small v-if="cashbox.description">{{ cashbox.description }}</small>
+                <strong>{{ formatCurrency(cashbox.balance, $i18n.locale) }}</strong>
+            </button>
+            <div v-else>
+                <CashboxField v-model="editData" edit is-editable :cashbox="cashbox" name="title" />
+                <CashboxField v-model="editData" edit is-editable :cashbox="cashbox" name="description" />
+            </div>
 
             <Button v-if="cashboxStore.stale.includes(cashboxId)" :label="$t('ledger.stale')"
                 @click.stop="cashboxStore.refresh(projectId, [cashboxId])" />
@@ -38,7 +23,7 @@
                     @save="editCashbox"
                 />
                 
-                <DeleteCashbox 
+                <DeleteCashbox :title="cashbox.title"
                     :project-id="projectId"
                     :cashbox-id="cashboxId"
                 />
@@ -55,11 +40,12 @@ import { DeleteCashbox } from '~/components/features/cashbox-delete'
 
 import { useEdit } from '../lib/edit';
 
+const emit = defineEmits<{ selected: [] }>()
 const props = defineProps<{
     projectId: number
     cashboxId: number
 }>()
-const emits = defineEmits(['setActive'])
+
 
 const cashboxStore = useCashboxStore();
 

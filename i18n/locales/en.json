@@ -1,4 +1,45 @@
 {
+    "look": {
+        "backToLogin": "Back to sign in",
+        "period": "Period",
+        "preferences": "Interface settings",
+        "title": "Appearance",
+        "mode": "Mode",
+        "palette": "Palette",
+        "light": "Light",
+        "dark": "Dark",
+        "system": "System",
+        "cobalt": "Cobalt & Graphite",
+        "indigo": "Indigo & Lavender",
+        "terracotta": "Terracotta & Sand",
+        "projects": "Projects",
+        "filters": "Period and accounts",
+        "overview": "Overview",
+        "accounts": "Accounts",
+        "from": "From",
+        "to": "To",
+        "pay": "Record expense",
+        "receive": "Record income",
+        "move": "Transfer",
+        "out": "Expense or transfer",
+        "income": "Income",
+        "external": "Outside project",
+        "invalid": "Choose two different available accounts",
+        "send": "Send code",
+        "check": "Verify code",
+        "create": "Create account",
+        "login": "Sign in",
+        "welcome": "Sign in to access your projects",
+        "step1": "Step 1 of 3 · Email",
+        "step2": "Step 2 of 3 · Code sent to {email}",
+        "step3": "Step 3 of 3 · Account details",
+        "cancel": "Cancel",
+        "empty": "No accounts found",
+        "settings": "Project settings",
+        "current": "Current balance",
+        "menu": "Menu",
+        "newBox": "Add account"
+    },
     "language": {
         "label": "Interface language",
         "error": "Translation unavailable. Select the language to retry."
@@ -94,8 +135,7 @@
         }
     },
     "sidebar": {
-        "logout": "Sign out",
-        "toggle": "Toggle sidebar"
+        "logout": "Sign out"
     },
     "settings": {
         "close": "Close",

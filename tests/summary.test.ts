@@ -92,6 +92,9 @@ test('locale updates formatting without losing the account filter or reading aga
     await flushPromises()
     locale.value = 'ru'
     await flushPromises()
+    expect(wrapper.get('.balance-heading').text()).not.toMatch(/\d+:\d+:\d+/)
+    expect(wrapper.get('.period').text()).toContain(Intl.DateTimeFormat().resolvedOptions().timeZone)
+    expect(wrapper.get('.period').text()).not.toMatch(/\d+:\d+/)
     expect(wrapper.get<HTMLInputElement>('fieldset input').element.checked).toBe(true)
     expect(wrapper.get('.balance').text()).toContain('₽')
     expect(fetcher).toHaveBeenCalledTimes(2)

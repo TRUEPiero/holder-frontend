@@ -8,7 +8,7 @@
                 </UFormField>
 
                 <div class="BaseModal__footer">
-                    <Button variant="outline" :label="t('project.edit.cancel')" @click="emits('close')"/>
+                    <Button type="button" variant="outline" :label="t('project.edit.cancel')" @click="emits('close')"/>
                     <Button :label="t('project.edit.submit')" type="submit"/>
                 </div>
             </UForm>

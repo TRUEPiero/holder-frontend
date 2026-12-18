@@ -4,7 +4,8 @@
         :ui="{header: 'AuthModal__header'}"    
     >
         <template #header>
-            <h2 class="text-center">{{ t('auth.form.header') }}</h2>
+            <h2 class="text-center">{{ t('look.login') }}</h2>
+            <p>{{ t('look.welcome') }}</p>
         </template>
         <AuthByEmailForm />
     </UCard>

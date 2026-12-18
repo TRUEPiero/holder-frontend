@@ -13,7 +13,7 @@ export function useCashboxes(cashboxes: () => Cashbox[]) {
 
     const all = computed<(Cashbox | ExternalCashbox)[]>(() => {
         return [
-            { id: 0, title: t('transaction.transfer.form.external_cashbox') },
+            { id: 0, title: t('look.external') },
             ...cashboxes()
         ]
     })

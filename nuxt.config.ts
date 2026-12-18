@@ -9,6 +9,12 @@ export default defineNuxtConfig({
       ledgerKeyDays: 0
     }
   },
+  colorMode: {
+    preference: 'system',
+    fallback: 'light',
+    storage: 'cookie',
+    storageKey: 'holder_mode'
+  },
   devtools: { enabled: true },
 
   modules: [

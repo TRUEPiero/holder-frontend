@@ -1,13 +1,16 @@
 .ProjectInfo {
-    width: 50%;
-
-    &__header {
-        font-size: 22px;
-    }
+    background: var(--panel);
+    padding: var(--panel-spacing);
+    border-radius: var(--panel-radius);
+    border: 1px solid var(--line);
+    .summary { margin: 0; }
 }
-
-.CashboxInfo{
-    &__main{
-        margin-top: 20px;
-    } 
+.AccountHero {
+    padding: 20px;
+    margin: 16px 0;
+    background: var(--tint);
+    border-radius: var(--panel-radius);
+    h2 { font-size: 1.25rem; font-weight: 650; }
+    p { margin-top: 12px; }
+    strong { font-size: 1.75rem; }
 }

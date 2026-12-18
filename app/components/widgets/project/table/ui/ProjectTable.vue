@@ -1,40 +1,47 @@
 <template>
-    <p v-if="failure" role="alert">{{ $t(failureKey(failure)) }}</p>
+    <p v-if="failure" role="alert">{{ $t(failureKey(failure)) }} <UButton variant="outline" @click="getTableData">{{ $t('summary.retry') }}</UButton></p>
     <div class="ProjectTable">
         <div class="ProjectTable__main">
             
-            <!-- action component -->
             <div class="ActionBlock">
-                <CreateProject @created="getTableData"/>
-
-                
+                <h1>{{ t('look.projects') }}</h1>
+                <CreateProject @created="getTableData" />
             </div>
 
             <div class="ProjectTable__base">
-                <UTable v-if="!failure" :loading="loading"
+                <UTable sticky :key="currentPage" v-if="!failure" :loading="loading"
                     :data="data" 
                     :columns="columns" 
                     :empty="t('project.table.empty')"
                     class="ProjectTable__root rounded-xl ring ring-default" 
                 />
             </div>
-            
-            <div class="ProjectTable__pagination">
+            <div v-if="!failure && pagination.totalPages > 1" class="ProjectTable__pagination">
                 <UPagination
                     v-model:page="currentPage"
+                    :items-per-page="limit"
+                    :sibling-count="1"
+                    :ui="{ list: 'flex-wrap justify-center' }"
                     :total="pagination.totalPages * limit"
                     @update:page="getTableData"
                 />
             </div>
-                
         </div>
-        <ProjectSettings v-if="settingModal.isOpen.value && projectId" :key="projectId" :project-id="projectId" @close="() => {
-            settingModal.closeModal()
-            projectId = 0
-        }"/>
+        <UModal v-model:open="settingModal.isOpen.value" :title="t('look.settings')">
+            <template #close>
+                <UButton type="button" color="neutral" variant="ghost" :aria-label="t('settings.close')">
+                    <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg>
+                </UButton>
+            </template>
+            <template #body>
+                <ProjectSettings embedded v-if="projectId" :project-id="projectId" @close="settingModal.closeModal()" />
+            </template>
+        </UModal>
     </div>
 
-    <DeleteProject 
+    <DeleteProject
+        :title="selected?.title"
         v-model="deleteModal.isOpen.value" 
         :project-id="selected?.id" 
         @close="deleteModal.closeModal"
@@ -102,7 +109,13 @@ const columns = computed<TableColumn<Project>[]>(() => [
             return h(
                 UDropdownMenu,
                 {
-                    items: getRowItems(row)
+                    items: getRowItems(row),
+                    content: { align: 'end', sideOffset: 6 },
+                    ui: {
+                        content: 'min-w-44 rounded-[var(--inner-radius)]',
+                        item: 'items-center gap-3 px-3 py-2',
+                        itemLeadingIcon: 'size-5'
+                    }
                 },
                 () => h(
                     Button,
@@ -129,14 +142,14 @@ const goToProject = (id: number) => {
 const getRowItems = (row: TableRow<Project>): DropdownMenuItem[] => {
     return [
         {
-            label: t('project.table.actions.settings'),
+            label: t('project.table.actions.settings'), icon: 'i-lucide-settings',
             onSelect() {
                 settingModal.openModal()
                 projectId.value = row.original.id
             }
         },
         {
-            label: t('project.table.actions.edit'),
+            label: t('project.table.actions.edit'), icon: 'i-lucide-pencil',
             onSelect() {
                 selected.value = row.original;
                 editModal.openModal();
@@ -144,6 +157,7 @@ const getRowItems = (row: TableRow<Project>): DropdownMenuItem[] => {
         },
         {
             label: t('project.table.actions.delete'),
+            color: 'error', icon: 'i-lucide-trash-2',
             onSelect() {
                 selected.value = row.original;
                 deleteModal.openModal();

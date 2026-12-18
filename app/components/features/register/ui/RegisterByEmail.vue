@@ -16,7 +16,7 @@
             <InputPassword v-model="password_verify" :placeholder="t('register.form.enter_password_verify')"/>
         </UFormField>
         <div class="RegisterForm__footer">
-            <Button :label="t('register.form.submit')" :disabled="!valid || loading" type="submit"/>
+            <Button :label="t('look.create')" :disabled="!valid || loading" type="submit"/>
         </div>
     </UForm>
 </template>

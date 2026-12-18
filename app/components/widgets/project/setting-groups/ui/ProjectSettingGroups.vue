@@ -1,6 +1,8 @@
 <template>
     <div class="ProjectSettings">
-        <UCard class="SettingCard" :ui="{body: 'SettingCard__body'}">
+        <h2 v-if="!embedded" class="SectionTitle">{{ $t('look.settings') }}</h2>
+        <p class="mb-4 text-muted">{{ title }}</p>
+        <UCard :ui="embedded ? { root: 'ring-0 overflow-visible', body: 'p-0 sm:p-0' } : {}">
             <Loader v-if="loading && !groups.length" class="w-[250px]" />
             <p v-if="failure" role="alert">{{ $t(failureKey(failure)) }}</p>
             <p v-if="!canWrite && !loading && !failure">{{ $t('settings.readOnly') }}</p>
@@ -28,12 +30,13 @@ import { getById } from '~/components/entities/project'
 import { getGroups, getSettings, updateSettings, changedFields, type Group, type Setting, type Value } from '~/components/entities/setting'
 
 const emit = defineEmits(['close'])
-const props = defineProps<{ projectId: number }>()
+const props = defineProps<{ projectId: number, embedded?: boolean }>()
 const user = useUserStore()
 const { loading, run, failure } = useRequest()
 const groups = ref<Group[]>([])
 const original = ref<Setting[]>([])
 const fields = ref<Setting[]>([])
+const title = ref('')
 const ownerId = ref<number>()
 // Membership names alone do not prove both required permissions.
 const canWrite = computed(() => !!user.user && ownerId.value === user.user.id)
@@ -61,6 +64,7 @@ onMounted(async () => {
     if (!result) return
     const [project, list, settings] = result
     groups.value = list.data
+    title.value = project.data.title
     ownerId.value = project.data.ownerId
     replace(settings.data)
 })

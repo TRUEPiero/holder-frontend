@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1170" height="1020" viewBox="0 0 1170 1020" role="img" aria-labelledby="heading" font-family="Segoe UI, Arial, sans-serif">
+<title id="heading">Holder. Три палитры в светлом и тёмном режиме</title>
+<rect width="1170" height="1020" fill="#E5EAF1"/>
+<text x="36" y="51" fill="#16243B" font-size="32" font-weight="700">Holder   /   Оформление</text>
+<text x="36" y="79" fill="#455874" font-size="16">Выберите палитру. Режим можно менять отдельно или следовать настройке устройства.</text>
+<g transform="translate(36 95)">
+<text y="23" font-size="21" font-weight="650" fill="#19253B">01   Кобальт и графит</text>
+<g transform="translate(0 39)" fill="#16243B">
+<rect width="540" height="243" rx="18" fill="#F3F6FB"/>
+<text x="22" y="29" font-size="15" font-weight="600">Светлая</text>
+<text x="516" y="29" text-anchor="end" fill="#50617A" font-size="14">Фон #F3F6FB   ·   Акцент #2454C6</text>
+<rect x="18" y="45" width="504" height="179" rx="14" fill="#FFFFFF"/>
+<text x="40" y="77" fill="#50617A" font-size="15">Баланс проекта</text>
+<text x="40" y="118" font-size="34" font-weight="700">184 500,00 ₽</text>
+<rect x="366" y="76" width="135" height="42" rx="11" fill="#2454C6"/>
+<text x="433" y="103" font-size="16" font-weight="600" text-anchor="middle" fill="#FFFFFF">Счета  →</text>
+<text x="40" y="165" font-size="16">Транспорт</text>
+<text x="500" y="165" text-anchor="end" font-weight="600">18 500,00 ₽</text>
+<rect x="40" y="184" width="460" height="9" rx="4" fill="#DCE7FF"/>
+<rect x="40" y="184" width="282" height="9" rx="4" fill="#2454C6"/>
+</g>
+<g transform="translate(558 39)" fill="#F1F5FF">
+<rect width="540" height="243" rx="18" fill="#0D1421"/>
+<text x="22" y="29" font-size="15" font-weight="600">Тёмная</text>
+<text x="516" y="29" text-anchor="end" fill="#B2C1D8" font-size="14">Фон #0D1421   ·   Акцент #91B4FF</text>
+<rect x="18" y="45" width="504" height="179" rx="14" fill="#172235"/>
+<text x="40" y="77" fill="#B2C1D8" font-size="15">Баланс проекта</text>
+<text x="40" y="118" font-size="34" font-weight="700">184 500,00 ₽</text>
+<rect x="366" y="76" width="135" height="42" rx="11" fill="#91B4FF"/>
+<text x="433" y="103" font-size="16" font-weight="600" text-anchor="middle" fill="#0D1421">Счета  →</text>
+<text x="40" y="165" font-size="16">Транспорт</text>
+<text x="500" y="165" text-anchor="end" font-weight="600">18 500,00 ₽</text>
+<rect x="40" y="184" width="460" height="9" rx="4" fill="#273D63"/>
+<rect x="40" y="184" width="282" height="9" rx="4" fill="#91B4FF"/>
+</g></g>
+<g transform="translate(36 400)">
+<text y="23" font-size="21" font-weight="650" fill="#19253B">02   Индиго и лаванда</text>
+<g transform="translate(0 39)" fill="#211D37">
+<rect width="540" height="243" rx="18" fill="#F6F5FB"/>
+<text x="22" y="29" font-size="15" font-weight="600">Светлая</text>
+<text x="516" y="29" text-anchor="end" fill="#605A75" font-size="14">Фон #F6F5FB   ·   Акцент #5B43B5</text>
+<rect x="18" y="45" width="504" height="179" rx="14" fill="#FFFFFF"/>
+<text x="40" y="77" fill="#605A75" font-size="15">Баланс проекта</text>
+<text x="40" y="118" font-size="34" font-weight="700">184 500,00 ₽</text>
+<rect x="366" y="76" width="135" height="42" rx="11" fill="#5B43B5"/>
+<text x="433" y="103" font-size="16" font-weight="600" text-anchor="middle" fill="#FFFFFF">Счета  →</text>
+<text x="40" y="165" font-size="16">Транспорт</text>
+<text x="500" y="165" text-anchor="end" font-weight="600">18 500,00 ₽</text>
+<rect x="40" y="184" width="460" height="9" rx="4" fill="#EAE4FF"/>
+<rect x="40" y="184" width="282" height="9" rx="4" fill="#5B43B5"/>
+</g>
+<g transform="translate(558 39)" fill="#F6F2FF">
+<rect width="540" height="243" rx="18" fill="#161421"/>
+<text x="22" y="29" font-size="15" font-weight="600">Тёмная</text>
+<text x="516" y="29" text-anchor="end" fill="#C1BBD6" font-size="14">Фон #161421   ·   Акцент #BAABFF</text>
+<rect x="18" y="45" width="504" height="179" rx="14" fill="#211E32"/>
+<text x="40" y="77" fill="#C1BBD6" font-size="15">Баланс проекта</text>
+<text x="40" y="118" font-size="34" font-weight="700">184 500,00 ₽</text>
+<rect x="366" y="76" width="135" height="42" rx="11" fill="#BAABFF"/>
+<text x="433" y="103" font-size="16" font-weight="600" text-anchor="middle" fill="#17122C">Счета  →</text>
+<text x="40" y="165" font-size="16">Транспорт</text>
+<text x="500" y="165" text-anchor="end" font-weight="600">18 500,00 ₽</text>
+<rect x="40" y="184" width="460" height="9" rx="4" fill="#393055"/>
+<rect x="40" y="184" width="282" height="9" rx="4" fill="#BAABFF"/>
+</g></g>
+<g transform="translate(36 705)">
+<text y="23" font-size="21" font-weight="650" fill="#19253B">03   Терракота и песок</text>
+<g transform="translate(0 39)" fill="#30241F">
+<rect width="540" height="243" rx="18" fill="#FAF6F0"/>
+<text x="22" y="29" font-size="15" font-weight="600">Светлая</text>
+<text x="516" y="29" text-anchor="end" fill="#695950" font-size="14">Фон #FAF6F0   ·   Акцент #9F4329</text>
+<rect x="18" y="45" width="504" height="179" rx="14" fill="#FFFEFC"/>
+<text x="40" y="77" fill="#695950" font-size="15">Баланс проекта</text>
+<text x="40" y="118" font-size="34" font-weight="700">184 500,00 ₽</text>
+<rect x="366" y="76" width="135" height="42" rx="11" fill="#9F4329"/>
+<text x="433" y="103" font-size="16" font-weight="600" text-anchor="middle" fill="#FFFFFF">Счета  →</text>
+<text x="40" y="165" font-size="16">Транспорт</text>
+<text x="500" y="165" text-anchor="end" font-weight="600">18 500,00 ₽</text>
+<rect x="40" y="184" width="460" height="9" rx="4" fill="#FAE2D6"/>
+<rect x="40" y="184" width="282" height="9" rx="4" fill="#9F4329"/>
+</g>
+<g transform="translate(558 39)" fill="#FFF5EE">
+<rect width="540" height="243" rx="18" fill="#1C1917"/>
+<text x="22" y="29" font-size="15" font-weight="600">Тёмная</text>
+<text x="516" y="29" text-anchor="end" fill="#D5BEB1" font-size="14">Фон #1C1917   ·   Акцент #F6A486</text>
+<rect x="18" y="45" width="504" height="179" rx="14" fill="#2A2421"/>
+<text x="40" y="77" fill="#D5BEB1" font-size="15">Баланс проекта</text>
+<text x="40" y="118" font-size="34" font-weight="700">184 500,00 ₽</text>
+<rect x="366" y="76" width="135" height="42" rx="11" fill="#F6A486"/>
+<text x="433" y="103" font-size="16" font-weight="600" text-anchor="middle" fill="#30190F">Счета  →</text>
+<text x="40" y="165" font-size="16">Транспорт</text>
+<text x="500" y="165" text-anchor="end" font-weight="600">18 500,00 ₽</text>
+<rect x="40" y="184" width="460" height="9" rx="4" fill="#54372D"/>
+<rect x="40" y="184" width="282" height="9" rx="4" fill="#F6A486"/>
+</g></g>
+</svg>

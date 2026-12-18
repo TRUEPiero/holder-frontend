@@ -1,6 +1,7 @@
 <template>
     <Modal v-model="isOpen" :title="t('project.delete.header')" :description="t('project.delete.description')">
         <template #body>
+            <strong>{{ title }}</strong>
             <p>{{ t('project.delete.content') }}</p>
 
             <div class="BaseModal__footer">
@@ -22,6 +23,7 @@ const { t } = useI18n();
 const isOpen = defineModel<boolean>()
 const emits = defineEmits(['close', 'delete']);
 const props = defineProps<{
+    title?: string
     projectId?: number
 }>()
 

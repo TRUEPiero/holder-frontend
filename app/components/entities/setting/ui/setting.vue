@@ -1,10 +1,10 @@
 <template>
-    <UFormField class="field" :label="setting.title" :name="setting.code"
+    <UFormField class="field" :orientation="setting.type === 'boolean' ? 'horizontal' : 'vertical'" :label="setting.title" :name="setting.code"
         :description="setting.description" :required="setting.isRequired">
-        <UCheckbox v-if="setting.type === 'boolean'" :model-value="setting.value === true"
+        <USwitch v-if="setting.type === 'boolean'" :model-value="setting.value === true"
             :disabled="disabled || setting.isDisabled" :aria-label="setting.title"
             @update:model-value="value => emit('change', value === true)" />
-        <UInput v-else-if="['string', 'number', 'float'].includes(setting.type)"
+        <UInput class="w-full" v-else-if="['string', 'number', 'float'].includes(setting.type)"
             :type="setting.type === 'string' ? 'text' : 'number'"
             :model-value="typeof setting.value === 'number' || typeof setting.value === 'string' ? String(setting.value) : ''"
             :disabled="disabled || setting.isDisabled" @update:model-value="update" />

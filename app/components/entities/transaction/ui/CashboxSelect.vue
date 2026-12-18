@@ -1,27 +1,26 @@
 <template>
-    <UCarousel 
-        v-slot="{ item }" 
-        :items="items" 
-        arrows 
-        class="CashboxSlider" 
-        :start-index="index"
-        @select="select"
-        :key="items.map(item => item.id).join(',')"
-        :ui="{viewport: 'CashboxSlider__viewport', item: 'CashboxSlider__item', arrows: 'CashboxSlider__arrows'}"
-    >
-        <p>{{ item.title }}</p>
-    </UCarousel>
+    <label class="AccountChoice">
+        <span>{{ label }}</span>
+        <select :value="items[index]?.id ?? ''" required @change="select">
+            <option value="" disabled>—</option>
+            <option v-for="item in items" :key="item.id" :value="item.id">{{ item.title }}</option>
+        </select>
+        <small v-if="(items[index]?.title.length ?? 0) > 24">{{ items[index]?.title }}</small>
+    </label>
 </template>
 
 <script setup lang="ts">
 const props = defineProps<{
-    items: { id: number, title: string }[],
+    label: string
+    items: { id: number, title: string }[]
     index: number
-}>();
-const emits = defineEmits<{ select: [id: number] }>()
-function select(index: number) {
-    const item = props.items[index]
-    if (item) emits('select', item.id)
+}>()
+const emit = defineEmits<{ select: [id: number] }>()
+function select(event: Event) {
+    const target = event.target
+    if (!(target instanceof HTMLSelectElement)) return
+    const item = props.items.find(option => String(option.id) === target.value)
+    if (item) emit('select', item.id)
 }
 </script>
 

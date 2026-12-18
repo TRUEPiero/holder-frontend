@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SummaryDate from './SummaryDate.vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { getProjectSummary, type ProjectSummaryData } from '~/components/entities/project'
 import { failureKey, useRequest } from '~/composables/request'
@@ -25,7 +26,14 @@ function money(value: string) {
 }
 
 function dateTime(value: string | Date) {
-    return new Date(value).toLocaleString(locale.value, { timeZone: zone })
+    return new Date(value).toLocaleString(locale.value, {
+        timeZone: zone, dateStyle: 'medium', timeStyle: 'short'
+    })
+}
+
+function period(start: string | Date, end: string | Date) {
+    const format = new Intl.DateTimeFormat(locale.value, { timeZone: zone, dateStyle: 'medium' })
+    return format.formatRange(new Date(start), new Date(end))
 }
 
 async function load(filters: Filters, force = false) {
@@ -59,25 +67,35 @@ onMounted(() => load(draft.value))
 
 <template>
     <section class="summary" aria-labelledby="summary-heading">
-        <h2 id="summary-heading">{{ t('summary.title') }}</h2>
-        <form @submit.prevent="load(draft)">
-            <label>{{ t('summary.from') }}
-                <input v-model="draft.from" type="date" required :max="calendarDate(new Date())">
-            </label>
-            <label>{{ t('summary.to') }}
-                <input v-model="draft.to" type="date" required :max="calendarDate(new Date())">
-            </label>
-            <span>{{ zone }}</span>
-            <label><input v-model="draft.all" type="checkbox"> {{ t('summary.all') }}</label>
-            <fieldset v-if="!draft.all">
-                <legend>{{ t('summary.choose') }}</legend>
-                <label v-for="box in store.cashboxes" :key="box.id">
-                    <input v-model="draft.ids" type="checkbox" :value="box.id"> {{ box.title }}
-                </label>
-            </fieldset>
-            <UButton type="submit" :disabled="!valid">{{ t('summary.apply') }}</UButton>
-            <UButton type="button" variant="outline" @click="reset">{{ t('summary.reset') }}</UButton>
-        </form>
+        <div class="row">
+            <h2 id="summary-heading">{{ t('summary.title') }}</h2>
+            <UButton v-if="result && applied && !loading && !failure" icon="i-lucide-refresh-cw"
+                variant="ghost" :aria-label="t('summary.refresh')" :title="t('summary.refresh')"
+                @click="load(applied, true)" />
+        </div>
+        <details class="Filters">
+            <summary><UIcon name="i-lucide-sliders-horizontal" /> {{ t('look.filters') }}
+                <UIcon class="chevron" name="i-lucide-chevron-down" />
+            </summary>
+            <form @submit.prevent="load(draft)">
+                <div class="Dates">
+                    <SummaryDate v-model="draft.from" :label="t('summary.from')" :max="calendarDate(new Date())" />
+                    <SummaryDate v-model="draft.to" :label="t('summary.to')" :max="calendarDate(new Date())" />
+                </div>
+                <span class="text-sm text-muted">{{ zone }}</span>
+                <label><input v-model="draft.all" type="checkbox"> {{ t('summary.all') }}</label>
+                <fieldset v-if="!draft.all">
+                    <legend>{{ t('summary.choose') }}</legend>
+                    <label v-for="box in store.cashboxes" :key="box.id">
+                        <input v-model="draft.ids" type="checkbox" :value="box.id"> {{ box.title }}
+                    </label>
+                </fieldset>
+                <div class="FilterActions">
+                    <UButton type="submit" :disabled="!valid">{{ t('summary.apply') }}</UButton>
+                    <UButton type="button" variant="outline" @click="reset">{{ t('summary.reset') }}</UButton>
+                </div>
+            </form>
+        </details>
         <p v-if="!valid || !applied" role="alert">{{ t('summary.invalid') }}</p>
         <p v-if="applied && loading" role="status">{{ t('summary.loading') }}</p>
         <div v-else-if="applied && failure" role="alert">
@@ -87,11 +105,17 @@ onMounted(() => load(draft.value))
             </UButton>
         </div>
         <template v-else-if="result && applied">
-            <p>{{ dateTime(result.start) }} – {{ dateTime(result.end) }} · {{ zone }}</p>
-            <p>{{ applied.all ? t('summary.all') : store.cashboxes.filter(box => applied?.ids.includes(box.id)).map(box => box.title).join(', ') }}</p>
             <div class="balance">
-                {{ t('summary.balance') }} {{ dateTime(result.balanceAsOf) }}
+                <div class="balance-heading">
+                    <UIcon name="i-lucide-wallet" />
+                    {{ t('summary.balance') }} {{ dateTime(result.balanceAsOf) }}
+                </div>
                 <strong>{{ money(result.balance) }}</strong>
+                <p>{{ applied.all ? t('summary.all') : store.cashboxes.filter(box => applied?.ids.includes(box.id)).map(box => box.title).join(', ') }}</p>
+            </div>
+            <div class="row period">
+                <span>{{ t('look.period') }} · {{ period(result.start, result.end) }}</span>
+                <span>{{ zone }}</span>
             </div>
             <dl>
                 <div v-for="key in metrics" :key="key">
@@ -113,25 +137,46 @@ onMounted(() => load(draft.value))
                     <div :style="{ width: bars[index] + '%' }" :class="{ negative: group.amount.startsWith('-') }" />
                 </div>
             </div>
-            <UButton variant="soft" @click="load(applied, true)">{{ t('summary.refresh') }}</UButton>
         </template>
     </section>
 </template>
 
 <style scoped>
 .summary { margin-block: 1rem; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
-.summary > * + * { margin-top: .75rem; }
+.summary > * + * { margin-top: 8px; }
 h2, h3, dd { font-weight: 600; }
 h2 { font-size: 1.2rem; }
+.summary > .Filters { margin-top: 0; }
+.period { row-gap: 4px; }
 h3 { padding-top: .6rem; border-top: 1px solid var(--ui-border); }
-form, .row { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .row { justify-content: space-between; }
 fieldset { width: 100%; min-width: 0; max-height: 12rem; overflow: auto; }
 label { display: block; min-width: 0; }
-input[type=date] { display: block; max-width: 100%; border: 1px solid var(--ui-border); border-radius: .4rem; padding: .4rem; }
-.balance, dl > div { background: var(--ui-bg-muted); border-radius: .75rem; padding: .85rem; }
-strong { display: block; font-size: 1.6rem; }
-dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr)); gap: .5rem; }
+.Dates { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(144px,100%),1fr)); gap: 12px; }
+form { display: grid; gap: 12px; padding: 16px; background: var(--canvas); border-radius: var(--inner-radius); }
+form label { display: flex; gap: 8px; align-items: center; min-height: 36px; }
+.FilterActions { display: flex; flex-wrap: wrap; gap: 8px; }
+.Filters { border-radius: var(--inner-radius); }
+summary { display: flex; align-items: center; gap: .6rem; color: var(--accent); min-height: 44px; cursor: pointer; font-weight: 600; }
+.chevron { margin-left: auto; font-size: 18px; }
+details[open] .chevron { transform: rotate(180deg); }
+.balance { position: relative; isolation: isolate; overflow: hidden; background: var(--accent); color: var(--accent-text); padding: clamp(16px, 1.5vw, 24px); border-radius: var(--inner-radius); font-size: .9rem; }
+.balance::after { content: ''; position: absolute; z-index: -1; width: 250px; height: 250px; border: 1px solid currentColor; border-radius: 50%; right: -120px; top: -40px; box-shadow: 0 0 0 24px transparent, 0 0 0 25px, 0 0 0 50px var(--accent), 0 0 0 51px; opacity: .16; }
+.balance-heading { display: flex; align-items: center; gap: 8px; }
+.balance-heading span { flex-shrink: 0; font-size: 20px; }
+strong { display: block; font-size: clamp(1.7rem, 3vw, 2.25rem); letter-spacing: -.025em; margin: 8px 0; }
+dl { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; }
+dl > div { background: var(--canvas); border-radius: var(--inner-radius); padding: 12px; }
+dt, .period { color: var(--secondary-ink); font-size: .875rem; }
+dd { font-size: 1.125rem; }
+@media (max-width: 650px) {
+    .summary > * + * { margin-top: 6px; }
+    .balance { padding: 12px; }
+    strong { margin: 4px 0; }
+    dl { grid-template-columns: 1fr; gap: 4px; }
+    dl > div { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding: 8px 12px; }
+}
 .track { background: var(--ui-bg-elevated); margin-top: .3rem; }
 .track, .track div { height: .45rem; border-radius: 1rem; }
 .track div { background: var(--ui-primary); }

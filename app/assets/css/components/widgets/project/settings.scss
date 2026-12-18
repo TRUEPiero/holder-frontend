@@ -1,35 +1,7 @@
 .ProjectSettings {
-    width: 100%;
-    height: 100%;
-
-    &__main {
-        height: 100%;
-    }
-
-    .ActionBlock {
-        display: flex;
-        justify-content: end;
-    }
+    max-width: 760px;
+    overflow-wrap: anywhere;
+    .ActionBlock { display: flex; gap: 8px; flex-wrap: wrap; justify-content: end; padding-top: 20px; border-top: 1px solid var(--line); }
 }
-
-.SettingGroups {
-    height: 100%;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-}
-
-.SettingGroup {
-    &__header {
-        font-size: 20px;
-    }
-}
-
-.SettingCard {
-    height: 100%;
-
-    &__body {
-        height: 100%;
-    }
-
-}
+.SettingGroups { display: grid; gap: 24px; }
+.SettingGroup__header { font-size: 1.125rem; font-weight: 650; margin-bottom: 12px; }

@@ -1,5 +1,36 @@
-.AuthLayout {
+.GuestLayout {
+    min-height: 100dvh;
+    background: radial-gradient(ellipse at 50% 28%, color-mix(in srgb, var(--tint) 48%, var(--canvas)), var(--canvas) 74%);
+}
+.GuestHeader {
     display: flex;
-    justify-content: center;
+    justify-content: space-between;
     align-items: center;
+    flex-wrap: wrap;
+    min-height: 64px;
+    padding: 10px clamp(16px, 3vw, 48px);
+}
+.AuthLayout {
+    min-height: calc(100dvh - 64px);
+    display: grid;
+    place-items: center;
+    padding: 20px 16px 64px;
+    background: transparent;
+
+    .AuthModal, .RegisterModal {
+        width: min(420px, 100%);
+        min-width: 0;
+        border-radius: var(--panel-radius);
+        box-shadow: none;
+        border: 1px solid var(--line);
+        padding: 0;
+    }
+    .RegisterModal [data-slot=footer] { padding-block: 4px; }
+    .RegisterForm__footer { grid-template-columns: 1fr; }
+    [role=status] { overflow-wrap: anywhere; }
+    h2 { font-size: 1.65rem; font-weight: 700; text-align: left; }
+    p { color: var(--secondary-ink); margin-top: 6px; font-size: .9rem; }
+    form button[type=submit], .main_button { width: 100%; justify-content: center; }
+    form > div:first-child { margin-top: 0; }
+    form > div:last-child { display: grid; gap: 8px; margin-top: 20px; }
 }
