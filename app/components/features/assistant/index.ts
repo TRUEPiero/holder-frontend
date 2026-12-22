@@ -1,0 +1,7 @@
+export { default as AssistantProfile } from './ui/AssistantProfile.vue'
+export { default as ProjectPreferences } from './ui/ProjectPreferences.vue'
+export { default as Questions } from './ui/Questions.vue'
+export { default as WeeklyReport } from './ui/WeeklyReport.vue'
+export { default as CardFeed } from './ui/CardFeed.vue'
+export { default as RulesPanel } from './ui/RulesPanel.vue'
+export { default as Facts } from './ui/Facts.vue'

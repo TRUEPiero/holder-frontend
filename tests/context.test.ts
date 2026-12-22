@@ -24,6 +24,20 @@ test('T12 route ids and stale A to B to A responses', () => {
     expect(project.title).toBe('new')
 })
 
+test('leaving the previous page preserves the new page for the same project', () => {
+    const project = useProjectStore()
+    const detail = project.enter(117)
+    const assistant = project.enter(117)
+    project.leave(detail)
+    expect(project.id).toBe(117)
+    expect(project.generation).toBe(assistant)
+    const back = project.enter(117)
+    project.leave(assistant)
+    expect(project.id).toBe(117)
+    project.leave(back)
+    expect(project.id).toBeNull()
+})
+
 test('T03 selection belongs to the active project and user', () => {
     const project = useProjectStore()
     const store = useCashboxStore()

@@ -13,8 +13,11 @@
     const route = useRoute()
     const project = useProjectStore()
     const id = computed(() => parseProjectId(route.params.id))
-    watch(id, value => project.enter(value), { immediate: true, flush: 'sync' })
+    let generation = project.enter(id.value)
+    watch(id, value => {
+        generation = project.enter(value)
+    }, { flush: 'sync' })
     onBeforeUnmount(() => {
-        if (project.id === id.value) project.enter(null)
+        project.leave(generation)
     })
 </script>

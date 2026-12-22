@@ -63,6 +63,11 @@ export const useProjectStore = defineStore('project', {
             this.title = null
             this.role = null
             useCashboxStore().$reset()
+            return this.generation
+        },
+        leave(generation: number) {
+            // Nuxt can mount the next page for the same project before this one unmounts.
+            if (this.generation === generation) this.enter(null)
         },
         setProject(data: Project, generation: number, role: ProjectRole | null = null) {
             if (generation !== this.generation || data.id !== this.id) return

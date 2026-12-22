@@ -3,6 +3,7 @@
         <div class="col-span-full flex flex-wrap items-center justify-between gap-2">
             <h1>{{ project.title }}</h1>
             <div class="flex flex-wrap gap-1">
+                <UButton :to="'/project/assistant/' + projectId" variant="ghost" icon="i-lucide-sparkles">{{ $t('ai.title') }}</UButton>
                 <CategoryManager v-if="project.id === projectId" :key="project.generation" />
                 <Members :key="projectId" :project-id="projectId" />
             </div>
