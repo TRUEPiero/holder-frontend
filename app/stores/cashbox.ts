@@ -20,6 +20,19 @@ export const useCashboxStore = defineStore('cashbox', {
         setActive(data?: Cashbox) {
             this.activeId = data?.id ?? null
         },
+        reconcileList(rows: Cashbox[], before: Record<number, number>) {
+            const current = new Map(this.cashboxes.map(box => [box.id, box]))
+            // Keep newer transfer results and stable references for unchanged history filters.
+            const merged = rows.map(row => {
+                const previous = current.get(row.id)
+                if (!previous) return row
+                if (before[row.id] !== this.revisions[row.id]) return previous
+                return previous.title === row.title && previous.balance === row.balance &&
+                    previous.description === row.description ? previous : row
+            })
+            this.stale = this.stale.filter(id => before[id] !== this.revisions[id] && current.has(id))
+            this.setCashboxes(merged)
+        },
         setCashboxes(data: Cashbox[]) {
             this.cashboxes = data
             if (!this.active) this.activeId = null
@@ -35,6 +48,8 @@ export const useCashboxStore = defineStore('cashbox', {
                     const { data } = await getById(projectId, id)
                     if (!current()) return
                     if (data.id !== id) throw new Error('Unexpected cashbox')
+                    // Also invalidate a list started while this request was pending.
+                    revisions[id] = version + 1
                     this.cashboxes = this.cashboxes.map(box => box.id === id ? data : box)
                     this.stale = this.stale.filter(value => value !== id)
                 } catch {

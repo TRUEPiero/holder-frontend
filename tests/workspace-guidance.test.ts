@@ -91,3 +91,52 @@ test('late response after leaving and returning cannot overwrite the new list', 
     expect(useAccountPreferences().projects).toEqual({})
     wrapper.unmount()
 })
+
+test('workspace keeps a loaded list during focus checks and drops a removed selection', async () => {
+    list.mockClear().mockResolvedValueOnce({ data: accounts })
+    const wrapper = render()
+    const boxes = useCashboxStore()
+    await flushPromises()
+    boxes.setActive(boxes.cashboxes[0])
+    const selected = boxes.active
+    let finish!: () => void
+    list.mockImplementationOnce(() => new Promise(resolve => {
+        finish = () => resolve({ data: accounts.map(box => ({ ...box })) })
+    }))
+    useProjectStore().focusRevision++
+    await flushPromises()
+    expect(wrapper.find('u-progress-stub').exists()).toBe(false)
+    expect(boxes.active).toBe(selected)
+    finish()
+    await flushPromises()
+    expect(boxes.active).toBe(selected)
+    list.mockRejectedValueOnce(new ApiFailure(500))
+    useProjectStore().focusRevision++
+    await flushPromises()
+    expect(wrapper.get('[role=alert]').text()).toContain('ledger.stale')
+    expect(boxes.active).toBe(selected)
+    list.mockResolvedValueOnce({ data: [] })
+    boxes.setNeedReload(true)
+    await flushPromises()
+    expect(boxes.activeId).toBeNull()
+    expect(wrapper.text()).toContain('guide.noAccounts')
+    expect(list).toHaveBeenCalledTimes(4)
+    wrapper.unmount()
+})
+
+test('invalidation during a slow initial list cannot resurrect deleted accounts', async () => {
+    let finish!: () => void
+    list.mockImplementationOnce(() => new Promise(resolve => {
+        finish = () => resolve({ data: accounts })
+    })).mockResolvedValueOnce({ data: [] })
+    const wrapper = render()
+    await flushPromises()
+    expect(wrapper.find('u-progress-stub').exists()).toBe(true)
+    useCashboxStore().setNeedReload(true)
+    await flushPromises()
+    finish()
+    await flushPromises()
+    expect(useCashboxStore().cashboxes).toEqual([])
+    expect(wrapper.text()).toContain('guide.noAccounts')
+    wrapper.unmount()
+})

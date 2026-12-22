@@ -12,6 +12,7 @@ export function createClient(host: string, expire: () => void, scope = () => 0) 
     if (/^\d+$/.test(host)) host = 'localhost:' + host
     const base = (/^https?:\/\//i.test(host) ? host : 'http://' + host).replace(/\/+$/, '')
     const lists = new Map<string, Promise<Response>>()
+    let tagRevision = 0
     let generation = 0
     let refreshed = 0
     let pending: Promise<Response> | undefined
@@ -44,11 +45,19 @@ export function createClient(host: string, expire: () => void, scope = () => 0) 
         const path = String(url).slice(base.length)
         if (options?.method !== 'GET') {
             lists.clear()
+            const editsTags = /^\/project\/\d+\/tags(?:\/|$)/.test(path)
+            const response = await transport(url, options)
+            // A read started during a write may still contain the old list.
+            if (response.ok) {
+                if (editsTags) tagRevision++
+                lists.clear()
+            }
+            return response
+        }
+        if (!/^\/project\/(?:\d+\/(?:cashbox|tags)|settings\/\d+(?:\/groups)?)\/?$/.test(path)) {
             return transport(url, options)
         }
-        if (!/^\/project\/(?:\d+\/cashbox|settings\/\d+(?:\/groups)?)\/?$/.test(path)) {
-            return transport(url, options)
-        }
+        const revision = tagRevision
         const key = [generation, scope(), path].join(':')
         let result = lists.get(key)
         if (!result) {
@@ -57,7 +66,9 @@ export function createClient(host: string, expire: () => void, scope = () => 0) 
             })
             lists.set(key, result)
         }
-        return (await result).clone()
+        const response = await result
+        if (revision !== tagRevision && /\/tags\/?$/.test(path)) throw new ApiFailure(0, 'STALE')
+        return response.clone()
     }
 
     const api = treaty<App>(base, {

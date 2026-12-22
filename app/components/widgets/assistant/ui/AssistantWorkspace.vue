@@ -14,6 +14,7 @@ const overview = shallowRef<Overview>()
 const managing = ref(false)
 const unauthorized = ref(false)
 const locked = ref(false)
+const access = useAssistantRequest()
 const section = ref('overview')
 const selected = ref('')
 const saved = ref(false)
@@ -79,6 +80,7 @@ function update(value: Settings) {
 }
 
 async function check() {
+    access.error.value = ''
     stop()
     const version = generation
     locked.value = true
@@ -110,14 +112,45 @@ async function check() {
     void project.loadCategories()
     if (!props.mode && section.value === 'overview' && data.preferences.enabled) void loadOverview()
 }
+// Access checks must not cancel an in-flight analysis or replace a mounted form.
+async function revalidate() {
+    if (props.mode || locked.value || access.busy.value) return
+    if (!settings.value) return check()
+    const scope = project.generation
+    const next = await access.run(() => getSettings(props.pid))
+    if (scope !== project.generation || project.id !== props.pid) return
+    if (!next) {
+        if ([401, 403, 404].includes(access.status.value)) {
+            stop()
+            unauthorized.value = true
+            settings.value = overview.value = undefined
+        }
+        return
+    }
+    const previous = settings.value
+    if (previous?.enabled === next.enabled && previous.revision === next.revision &&
+        previous.effectiveSettings.revision === next.effectiveSettings.revision) return
+    stop()
+    settings.value = next
+    overview.value = undefined
+    section.value = 'overview'
+    if (next.enabled) {
+        void project.loadCategories()
+        void loadOverview()
+    }
+}
+watch(() => project.focusRevision, revalidate)
+
 function blur() {
     locked.value = true
     stop()
 }
 onMounted(() => {
     void check()
-    window.addEventListener('focus', check)
-    window.addEventListener('blur', blur)
+    if (props.mode) {
+        window.addEventListener('focus', check)
+        window.addEventListener('blur', blur)
+    }
 })
 onBeforeUnmount(() => {
     stop()
@@ -128,6 +161,10 @@ onBeforeUnmount(() => {
 
 <template>
     <div class="space-y-4 wrap-anywhere">
+        <p v-if="access.error.value" role="alert">
+            {{ t(access.error.value) }}
+            <UButton variant="link" @click="revalidate">{{ t('ai.retry') }}</UButton>
+        </p>
         <p v-if="busy || locked" role="status">{{ t('ai.loading') }}</p>
         <p v-if="error" role="alert">{{ t(error) }} {{ retryAfter || (error === 'ai.wait' ? t('ai.analyzeWait') : '') }}
             <UButton variant="link" @click="check">{{ t('ai.retry') }}</UButton>

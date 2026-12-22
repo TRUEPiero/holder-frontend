@@ -85,7 +85,7 @@ test.each([true, false])('summary respects shared session refresh success=%s', a
 })
 
 function mountOverview(count: number) {
-    const store = reactive({ cashboxes: Array.from({ length: count }, (_, i) =>
+    const store = reactive({ setNeedReload: vi.fn(), cashboxes: Array.from({ length: count }, (_, i) =>
         ({ id: i + 1, title: 'Box ' + i, balance: '42' })) })
     vi.stubGlobal('useCashboxStore', () => store)
     const locale = ref('en')
@@ -132,6 +132,7 @@ test.each([1, 30])('one read for %i accounts, fresh read on return, no balance m
     expect(wrapper.text()).toContain('summary.empty')
     expect(wrapper.text()).toContain('9,007,199,254,740,993.01')
     expect(store.cashboxes[0]?.balance).toBe('42')
+    expect(store.setNeedReload).toHaveBeenCalledWith(true)
     wrapper.unmount()
     const next = mountOverview(count)
     await flushPromises()

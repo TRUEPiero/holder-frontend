@@ -63,7 +63,14 @@ async function load(filters: Filters, force = false) {
     const version = ++revision
     result.value = undefined
     const data = await run(() => getProjectSummary(props.projectId, { ...query, includeClassification: 'true' }))
-    if (version === revision) result.value = data
+    if (version !== revision) return
+    result.value = data
+    // Historical balances cannot be compared to the current account list.
+    if (!data || !filters.all || filters.to !== initialFilters(new Date()).to || !store.cashboxes.length) return
+    const balances = new Map(store.cashboxes.map(box => [box.id, box.balance]))
+    if (balances.size !== data.cashboxes.length || data.cashboxes.some(box => balances.get(box.id) !== box.balance)) {
+        store.setNeedReload(true)
+    }
 }
 
 function reset() {

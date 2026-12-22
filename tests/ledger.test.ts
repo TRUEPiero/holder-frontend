@@ -138,3 +138,22 @@ test('internal transfers never include a stale category from the external form',
     await executeIntent(store, command)
     expect(writes).toEqual([{ to: 2, amount: command.amount, description: '' }])
 })
+
+test('a late list cannot undo either side of a refresh or clear a pending operation', async () => {
+    const store = useCashboxStore()
+    const command = intent()
+    store.pending = command
+    vi.stubGlobal('fetch', async (url: string) => {
+        const id = Number(url.split('/').pop())
+        return Response.json({ data: { ...boxes[id - 1], balance: id === 1 ? '-42' : '42' } })
+    })
+    const before = { ...store.revisions }
+    const refresh = store.refresh(7, [1, 2])
+    const during = { ...store.revisions }
+    await refresh
+    for (const snapshot of [before, during]) {
+        store.reconcileList(boxes, snapshot)
+        expect(store.cashboxes.map(box => box.balance)).toEqual(['-42', '42'])
+        expect(store.pending?.key).toBe(command.key)
+    }
+})

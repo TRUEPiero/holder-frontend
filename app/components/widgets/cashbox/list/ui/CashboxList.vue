@@ -7,17 +7,17 @@
         </div>
 
         <div v-if="failure" role="alert" class="mt-4">
-            {{ t(failureKey(failure)) }}
+            {{ t(failureKey(failure)) }} <span v-if="ready">{{ t('ledger.stale') }}</span>
             <UButton variant="link" @click="getCashboxes">{{ t('summary.retry') }}</UButton>
         </div>
-        <UProgress v-else-if="!ready" class="mt-4" />
-        <div v-else-if="!cashboxes.length" class="mt-5 space-y-3">
+        <UProgress v-if="!ready && !failure" class="mt-4" />
+        <div v-else-if="ready && !cashboxes.length" class="mt-5 space-y-3">
             <UIcon name="i-lucide-wallet" class="size-7 text-primary" />
             <p class="font-medium">{{ t(project.canEdit ? 'guide.firstAccount' : 'guide.noAccounts') }}</p>
             <p class="text-sm text-muted">{{ t(project.canEdit ? 'guide.accountHint' : 'guide.readOnly') }}</p>
             <CreateCashbox v-if="project.canEdit" :project-id="projectId" @created="created" />
         </div>
-        <template v-else>
+        <template v-else-if="ready">
             <div class="my-3 flex items-center gap-2">
                 <UInput v-model="search" variant="none" class="min-w-0 flex-1" :ui="{ base: 'bg-[var(--field-surface)]' }" icon="i-lucide-search"
                     :aria-label="t('cashbox.list.search_placeholder')" :placeholder="t('cashbox.list.search_placeholder')" />
@@ -41,7 +41,7 @@
 
 <script setup lang="ts">
 import { failureKey } from '~/composables/request'
-import { getByProject, type Cashbox } from '~/components/entities/cashbox'
+import { getByProject } from '~/components/entities/cashbox'
 import { CreateCashbox } from '~/components/features/cashbox-create'
 import { useAccountPreferences, type AccountOrder } from '~/stores/accountPreferences'
 import CashboxItem from '../../item/ui/CashboxItem.vue'
@@ -58,7 +58,7 @@ const { loading, run, failure } = useRequest()
 const search = ref('')
 const loaded = ref(false)
 const cashboxes = computed(() => cashboxStore.cashboxes)
-const ready = computed(() => loaded.value && !failure.value && !loading.value && project.id === props.projectId && !!user.user)
+const ready = computed(() => loaded.value && project.id === props.projectId && !!user.user)
 
 const settings = computed(() => user.user && preferences.projects[user.user.id + ':' + props.projectId])
 const order = computed(() => settings.value?.order ?? 'nameAsc')
@@ -88,26 +88,34 @@ async function getCashboxes() {
     const userId = user.user?.id
     const before = { ...cashboxStore.revisions }
     const result = await run(() => getByProject(pid))
-    if (!result || !userId || userId !== user.user?.id || generation !== project.generation ||
+    if (!userId || userId !== user.user?.id || generation !== project.generation ||
         project.id !== pid || props.projectId !== pid) return
 
-    // A transfer can finish while this older list request is still in flight.
-    const updated = new Map(cashboxes.value.map(box => [box.id, box]))
-    const fullList = result.data.map((box: Cashbox) =>
-        before[box.id] === cashboxStore.revisions[box.id] ? box : updated.get(box.id) ?? box
-    )
-    cashboxStore.setCashboxes(fullList)
-    preferences.reconcile(userId, pid, fullList.map(box => box.id))
+    if (!result) {
+        if (failure.value && [401, 403, 404].includes(failure.value.status)) {
+            loaded.value = false
+            cashboxStore.setCashboxes([])
+        }
+        return
+    }
+    cashboxStore.reconcileList(result.data, before)
+    preferences.reconcile(userId, pid, result.data.map(box => box.id))
     loaded.value = true
     emit('ready')
 }
 
+watch(() => project.focusRevision, () => {
+    if (!loading.value) void getCashboxes()
+})
 watch(() => cashboxStore.needReload, requested => {
     if (!requested) return
     cashboxStore.setNeedReload(false)
     void getCashboxes()
 })
-onMounted(getCashboxes)
+onMounted(() => {
+    cashboxStore.setNeedReload(false)
+    void getCashboxes()
+})
 </script>
 
 <style src="~/assets/css/components/widgets/cashbox/list.scss"></style>

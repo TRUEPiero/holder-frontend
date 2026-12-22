@@ -15,6 +15,7 @@ export const useProjectStore = defineStore('project', {
         categoryLoading: false,
         categoryError: null as number | null,
         categoryRevision: 0,
+        focusRevision: 0,
         generation: 0
     }),
     getters: {
