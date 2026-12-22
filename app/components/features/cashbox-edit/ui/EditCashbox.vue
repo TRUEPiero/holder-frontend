@@ -6,17 +6,12 @@
     />
 
     <template v-else>
-        <ActionButton
-            action="save" :aria-label="$t('settings.save')"
-            :disabled="!changed || loading"
-            @click.stop="emits('save')"
-        />
-
-        <ActionButton
-            action="cancel" :aria-label="$t('project.edit.cancel')"
-            color="error"
-            @click.stop="emits('cancel')"
-        />
+        <UButton type="button" size="sm" variant="ghost" color="neutral"
+            :label="$t('project.edit.cancel')" :disabled="loading"
+            @click.stop="emits('cancel')" />
+        <UButton type="button" size="sm" :label="$t('settings.save')"
+            :disabled="!changed || loading" :loading="loading"
+            @click.stop="emits('save')" />
     </template>
 </template>
 

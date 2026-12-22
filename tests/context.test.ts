@@ -65,3 +65,13 @@ test('T10 direction and membership survive reorder and deletion', () => {
     expect(validPair([], 1, 0)).toBe(false)
     expect(validPair(boxes.slice(1), 1, 2)).toBe(false)
 })
+
+test('workspace sign-out invalidates pending project and account reads', () => {
+    const project = useProjectStore()
+    const previous = project.enter(117)
+    useUserStore().unauthorize()
+    project.setProject({ id: 117, title: 'stale', balance: '0' }, previous, 'owner')
+    expect(project.id).toBeNull()
+    expect(project.canEdit).toBe(false)
+    expect(project.title).toBeNull()
+})

@@ -1,18 +1,59 @@
 .CashboxItem {
     min-width: 0;
-    border: 1px solid var(--line);
-    border-radius: var(--inner-radius);
-    padding: 12px;
     position: relative;
-    .FavoriteToggle { position: absolute; top: 4px; right: 4px; }
-    .FavoriteToggle[aria-pressed=true] { background: var(--tint); }
-    .AccountLink { overflow-wrap: anywhere; }
-    .AccountLink span { padding-right: 40px; min-height: 28px; }
-    &:has(.AccountLink[aria-pressed=true]) { border-color: var(--accent); background: var(--tint); }
-    &__actions { display: flex; justify-content: end; gap: 8px; margin-top: 8px; }
-    .AccountLink { width: 100%; display: grid; gap: 8px; text-align: left; }
-    .AccountLink span { font-weight: 600; }
+    border-radius: var(--inner-radius);
+    background: var(--field-surface);
+
+    .AccountLink {
+        width: 100%;
+        display: grid;
+        gap: 4px;
+        padding: 14px 16px;
+        border-radius: inherit;
+        text-align: left;
+        overflow-wrap: anywhere;
+        transition: background-color .15s;
+    }
+    .AccountLink span {
+        padding-right: calc(2 * var(--control-height));
+        min-height: calc(var(--control-height) - 12px);
+        font-weight: 600;
+    }
     .AccountLink small { color: var(--secondary-ink); }
-    .AccountLink strong { font-size: 1.25rem; }
-    .AccountLink:hover span { color: var(--accent); text-decoration: underline; }
+    .AccountLink strong { font-size: 1.125rem; font-variant-numeric: tabular-nums; }
+    .AccountLink:hover { background: color-mix(in srgb, var(--accent) 7%, var(--field-surface)); }
+    .AccountLink[aria-pressed=true] {
+        background: var(--tint);
+        box-shadow: inset 3px 0 var(--accent);
+    }
+    .AccountLink[aria-pressed=true] span { color: var(--accent); }
+    .FavoriteToggle, .AccountMenu {
+        position: absolute;
+        top: 4px;
+        width: var(--control-height);
+        justify-content: center;
+        color: var(--secondary-ink);
+    }
+    .AccountMenu { right: 4px; }
+    .FavoriteToggle { right: 4px; }
+    &:has(.AccountMenu) .FavoriteToggle { right: calc(4px + var(--control-height)); }
+    .FavoriteToggle[aria-pressed=true] { color: var(--accent); }
+    .FavoriteToggle[aria-pressed=true] [data-slot=leadingIcon] { background-color: currentColor; }
+    &:not(:has(.AccountLink)) {
+        padding: 10px 12px;
+        --control-height: 32px;
+        --field-height: 32px;
+        @media (pointer: coarse) {
+            --control-height: 44px;
+            --field-height: 44px;
+        }
+        .CashboxField + .CashboxField { margin-top: 8px; }
+        .CashboxField label { color: var(--secondary-ink); font-size: .8125rem; }
+        .CashboxField input {
+            background: var(--panel);
+            box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 12%, transparent);
+            @media (pointer: fine) { font-size: .875rem; }
+        }
+        .CashboxItem__actions { display: flex; justify-content: end; gap: 6px; margin-top: 10px; }
+    }
 }

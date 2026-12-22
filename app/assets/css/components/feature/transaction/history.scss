@@ -10,11 +10,11 @@
     gap: 10px;
     flex-wrap: wrap;
 }
-.history-head { justify-content: space-between; margin-bottom: 8px; }
+.history-head { justify-content: space-between; margin-bottom: 12px; }
 .history-head h3 { font-size: 1.125rem; }
 .history-filters :deep([role=combobox]) {
     min-width: 0;
-    width: 13rem;
+    width: 12rem;
     max-width: 100%;
     font-size: .9rem;
 }
@@ -67,7 +67,7 @@
 }
 .undo { color: var(--secondary-ink); justify-self: end; }
 @container (max-width: 590px) {
-    .history-filters { gap: 6px; }
+    .history-filters { gap: 8px; }
     .history-filters :deep([role=combobox]) { flex: 1 1 42%; width: 0; }
     .history-range > div { flex: 1 1 120px; }
     .entry { grid-template-columns: 34px minmax(0, 1fr) 44px; column-gap: 8px; }

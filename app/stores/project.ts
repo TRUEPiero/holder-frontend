@@ -8,6 +8,7 @@ import type { ProjectRole } from '~/components/entities/membership'
 export const useProjectStore = defineStore('project', {
     state: () => ({
         id: null as number | null,
+        current: null as Project | null,
         title: null as string | null,
         role: null as ProjectRole | null,
         categories: [] as Category[],
@@ -60,6 +61,7 @@ export const useProjectStore = defineStore('project', {
             this.categoryLoading = false
             this.categoryError = null
             this.id = id
+            this.current = null
             this.title = null
             this.role = null
             useCashboxStore().$reset()
@@ -71,6 +73,7 @@ export const useProjectStore = defineStore('project', {
         },
         setProject(data: Project, generation: number, role: ProjectRole | null = null) {
             if (generation !== this.generation || data.id !== this.id) return
+            this.current = data
             this.title = data.title
             this.role = role
         }

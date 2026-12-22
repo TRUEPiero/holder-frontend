@@ -1,0 +1,126 @@
+.AssistantPanel {
+    --assistant-line: color-mix(in srgb, var(--ink) 10%, transparent);
+    .AssistantWeek {
+        background: var(--field-surface);
+        border-radius: var(--inner-radius);
+        padding: 16px;
+        display: grid;
+        gap: 12px;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+        > div, > small { grid-column: 1 / -1; }
+        p span { display: flex; align-items: center; gap: 6px; color: var(--secondary-ink); font-size: .875rem; }
+        strong { font-size: 1.25rem; font-variant-numeric: tabular-nums; }
+        .income [class*="iconify"] { color: var(--ui-success); }
+        .expense [class*="iconify"] { color: var(--ui-error); }
+    }
+    .AssistantRow {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 12px;
+        text-align: left;
+        width: 100%;
+        border-radius: var(--inner-radius);
+        color: var(--ink);
+        white-space: normal;
+        &:hover, &:focus-visible { background: var(--tint); }
+        > :first-child { color: var(--accent); flex: none; width: 20px; height: 20px; }
+        > :last-child { margin-left: auto; color: var(--secondary-ink); flex: none; }
+    }
+    .AssistantFeed {
+        display: grid;
+        gap: 4px;
+        @media (min-width: 1100px) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 16px; }
+        .AssistantRow { font-size: .9375rem; }
+        small { margin-top: 2px; font-size: .8125rem; }
+    }
+    .AssistantRow:not(:hover):not(:focus-visible) { background: var(--field-surface); }
+    .AssistantFilters, .AssistantFields {
+        display: grid;
+        gap: 14px;
+        min-width: 0;
+        align-items: end;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+        > * { min-width: 0; }
+        [role=combobox] { width: 100%; }
+        > button { justify-self: end; }
+    }
+    .AssistantFilters {
+        margin-top: 12px;
+        @media (min-width: 1024px) { grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); }
+        &:has([aria-checked=true]) { grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); }
+    }
+    button.AssistantSelect {
+        background: var(--field-surface);
+        min-height: var(--field-height);
+        box-shadow: none;
+        font-size: 1rem;
+    }
+}
+.AssistantDisclosure > summary {
+    display: flex;
+    align-items: center;
+    width: fit-content;
+    gap: 8px;
+    color: var(--accent);
+    font-size: .9rem;
+    font-weight: 600;
+    cursor: pointer;
+    min-height: var(--control-height);
+    &::-webkit-details-marker { display: none; }
+}
+.AssistantDisclosure[open] > summary > :last-child { transform: rotate(180deg); }
+.AssistantFacts {
+    display: grid;
+    gap: 8px;
+    font-size: .875rem;
+    > div { min-width: 0; display: flex; justify-content: space-between; gap: 6px 16px; flex-wrap: wrap; }
+    .FactGroup { width: 100%; }
+    .FactValue { font-weight: 600; font-variant-numeric: tabular-nums; }
+    .FactTitle { color: var(--ink); font-weight: 600; }
+    .FactGroup > .AssistantFacts { padding: 10px 12px; background: var(--field-surface); border-radius: var(--control-radius); }
+    .FactGroup .FactGroup > .AssistantFacts { background: transparent; padding: 2px 0; }
+    &.FactArray { display: flex; flex-wrap: wrap; gap: 8px; }
+    &.FactArray > div:has(.FactGroup) { flex: 1 1 13rem; }
+    &.FactArray > div { padding: 5px 10px; background: var(--panel); border-radius: var(--control-radius); }
+}
+.AssistantQuestions {
+    fieldset { min-width: 0; }
+    .QuestionModes button[aria-pressed=false] { color: var(--secondary-ink); }
+    .QuestionLayout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }
+    @media (min-width: 1024px) {
+        .QuestionLayout.has-prompts { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
+        aside { border-inline-start: 1px solid var(--assistant-line); padding-inline-start: 24px; }
+    }
+    .AssistantPrompt {
+        min-height: 48px;
+        text-align: left;
+        white-space: normal;
+        line-height: 1.35;
+        &[aria-pressed=false] { color: var(--ink); }
+        &[aria-pressed=false] > :first-child { color: var(--secondary-ink); }
+    }
+    .AssistantFields:empty { display: none; }
+    textarea { padding: 12px; }
+    textarea:not(:focus), input:not(:focus) { box-shadow: none; background: var(--field-surface); }
+}
+.AssistantReport {
+    width: 100%;
+    table-layout: fixed;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    th, td { padding: 14px; }
+    th { font-weight: 500; }
+    th:first-child { text-align: left; }
+    thead { color: var(--secondary-ink); font-size: .875rem; }
+    tbody tr:first-child { background: var(--tint); }
+    tbody tr + tr { border-top: 1px solid var(--assistant-line); }
+    @media (max-width: 639px) {
+        thead { display: none; }
+        tbody, & { display: block; }
+        tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 12px; gap: 8px; text-align: left; }
+        th, td { padding: 0; }
+        th { grid-column: 1 / -1; }
+        strong { display: block; }
+    }
+}

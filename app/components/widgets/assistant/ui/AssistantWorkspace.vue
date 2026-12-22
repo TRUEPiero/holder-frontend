@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { getById } from '~/components/entities/project'
 import { getOverview, getRun, getSettings, refresh, ruleApi, topics, useAssistantRequest,
     type Settings, type Overview } from '~/components/entities/assistant'
 import { ProjectPreferences, Questions, WeeklyReport, CardFeed, RulesPanel, Facts } from '~/components/features/assistant'
+import AnalysisReport from './AnalysisReport.vue'
 import { formatCurrency } from '~/utils/formatCurrency'
 
-const props = defineProps<{ pid: number }>()
+const props = defineProps<{ pid: number, mode?: 'rules' | 'preferences' }>()
 const { t, locale } = useI18n()
 const project = useProjectStore()
 const { run, write, busy, error, retryAfter } = useAssistantRequest()
@@ -18,10 +18,7 @@ const section = ref('overview')
 const selected = ref('')
 const saved = ref(false)
 const paused = ref(false)
-const tabs = computed(() => {
-    const personal = settings.value?.enabled ? ['overview','insights','recommendations','questions','reports','settings'] : []
-    return personal.concat(settings.value || managing.value ? ['rules'] : [])
-})
+const tabs = ['overview', 'insights', 'recommendations', 'questions', 'reports']
 const categories = computed(() => project.categoryTree.flatMap(item => [
     { label: item.title + ' #' + item.id, value: item.id },
     ...item.children.map(child => ({ label: item.title + ' / ' + child.title + ' #' + child.id, value: child.id }))
@@ -78,8 +75,6 @@ async function loadOverview(recalculate = false) {
 function update(value: Settings) {
     settings.value = value
     overview.value = undefined
-    if (value.enabled) select('overview')
-    else section.value = 'overview'
     saved.value = true
 }
 
@@ -88,6 +83,7 @@ async function check() {
     const version = generation
     locked.value = true
     const data = await run(async () => {
+        if (props.mode !== 'rules') return { preferences: await getSettings(props.pid), manager: false }
         const [preferences, rules] = await Promise.allSettled([getSettings(props.pid), ruleApi(props.pid).versions()])
         if (preferences.status === 'rejected' && rules.status === 'rejected') throw preferences.reason
         return { preferences: preferences.status === 'fulfilled' ? preferences.value : undefined,
@@ -106,18 +102,13 @@ async function check() {
     unauthorized.value = false
     managing.value = data.manager
     settings.value = data.preferences
-    if (!data.preferences) {
-        section.value = 'rules'
-        return
-    }
-    if (changed && section.value !== 'rules') {
+    if (!data.preferences) return
+    if (changed) {
         section.value = 'overview'
         overview.value = undefined
     }
-    const scope = project.generation
-    void getById(props.pid).then(result => project.setProject(result.data, scope)).catch(() => undefined)
     void project.loadCategories()
-    if (section.value === 'overview' && data.preferences.enabled) void loadOverview()
+    if (!props.mode && section.value === 'overview' && data.preferences.enabled) void loadOverview()
 }
 function blur() {
     locked.value = true
@@ -136,59 +127,68 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-    <main class="mx-auto max-w-5xl space-y-5 wrap-anywhere">
-        <UButton :to="'/project/' + pid" icon="i-lucide-arrow-left" variant="link" class="px-0">{{ t('ai.back') }}</UButton>
-        <div class="flex flex-wrap items-baseline gap-3">
-            <h1 class="text-2xl font-bold">{{ t('ai.profile') }}</h1>
-            <span class="text-muted">{{ project.title || '#' + pid }}</span>
-        </div>
+    <div class="space-y-4 wrap-anywhere">
         <p v-if="busy || locked" role="status">{{ t('ai.loading') }}</p>
         <p v-if="error" role="alert">{{ t(error) }} {{ retryAfter || (error === 'ai.wait' ? t('ai.analyzeWait') : '') }}
             <UButton variant="link" @click="check">{{ t('ai.retry') }}</UButton>
         </p>
         <div v-if="!unauthorized && (settings || managing)" v-show="!locked" class="space-y-4">
-            <nav class="flex flex-wrap gap-1" :aria-label="t('ai.title')">
+            <nav v-if="!mode && settings?.enabled" class="flex flex-wrap gap-1" :aria-label="t('ai.title')">
                 <UButton v-for="name in tabs" :key="name" :aria-pressed="section === name" :disabled="busy"
                     :variant="section === name ? 'soft' : 'ghost'" @click="select(name)">{{ t('ai.' + name) }}</UButton>
-                <UButton v-if="settings && !settings.enabled" variant="ghost" @click="select('overview')">{{ t('ai.settings') }}</UButton>
             </nav>
-            <section class="space-y-4 rounded-2xl bg-default p-4 sm:p-6">
+            <section class="space-y-4" :class="{ 'AssistantPanel rounded-2xl bg-default p-4 sm:p-6': !mode }">
                 <p v-if="saved" role="status">{{ t('ai.saved') }}</p>
-                <RulesPanel v-if="section === 'rules'" :pid="pid" :categories="categories" :manager="managing"
+                <RulesPanel v-if="mode === 'rules'" :pid="pid" :categories="categories" :manager="managing"
                     :financial="!!settings" :zone="zone" @published="check" />
                 <template v-else-if="settings">
-                    <ProjectPreferences v-if="!settings.enabled || section === 'settings'" :key="settings.revision + ':' + settings.capabilities.telegram"
+                    <ProjectPreferences v-if="mode === 'preferences'" :key="settings.revision + ':' + settings.capabilities.telegram"
                         @reload="check"
                         :pid="pid" :value="settings" :categories="categories" @saved="update" />
+                    <UButton v-else-if="!settings.enabled" :to="'/project/' + pid + '/settings/assistant?from=assistant'">
+                        {{ t('workspace.manage') }}
+                    </UButton>
                     <template v-else-if="section === 'overview'">
                         <div class="flex flex-wrap items-center justify-between gap-2">
-                            <span class="text-sm text-muted">{{ t('ai.scope') }} · {{ zone }}</span>
+                            <span class="text-sm text-muted">{{ t('ai.scope') }}<template v-if="zone !== 'UTC'"> · {{ zone }}</template></span>
                             <UButton v-if="overview" icon="i-lucide-refresh-cw" variant="soft"
                                 :disabled="busy || pending(overview.status) && !paused"
                                 @click="loadOverview(!paused)">{{ t(paused ? 'ai.retry' : 'ai.refresh') }}</UButton>
                         </div>
-                        <p v-if="overview" role="status">{{ t(paused ? 'ai.paused' : 'ai.' + overview.status) }}
+                        <p v-if="overview" class="text-sm text-muted" role="status">{{ t(paused ? 'ai.paused' : 'ai.' + overview.status) }}
                             <span v-if="overview.asOf"> · {{ date(overview.asOf) }}</span>
                         </p>
                         <template v-if="overview && snapshot">
                             <div class="grid gap-3 sm:grid-cols-2">
-                                <div v-for="row in snapshot.weeks.slice(0, 2)" :key="row.period.from.toISOString()" class="space-y-2 rounded-xl bg-muted p-4">
-                                    <small>{{ date(row.period.from) }} – {{ date(row.period.to) }}</small>
-                                    <p v-for="key in (['income','expense'] as const)" :key="key" class="flex flex-wrap justify-between gap-2">
-                                        {{ t('ai.' + key) }} <strong>{{ formatCurrency(row[key], locale) }}</strong>
+                                <div v-for="row in snapshot.weeks.slice(0, 2)" :key="row.period.from.toISOString()" class="AssistantWeek">
+                                    <div class="flex items-center gap-2 text-sm font-medium">
+                                        <UIcon name="i-lucide-calendar-days" class="text-primary" />
+                                        {{ new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: row.period.zone }).formatRange(row.period.from, new Date(+row.period.to - 1)) }}
+                                        <small class="text-muted">{{ row.period.zone }}</small>
+                                    </div>
+                                    <p v-for="key in (['income','expense'] as const)" :key="key" :class="key">
+                                        <span><UIcon :name="key === 'income' ? 'i-lucide-arrow-down-left' : 'i-lucide-arrow-up-right'" /> {{ t('ai.' + key) }}</span> <strong>{{ formatCurrency(row[key], locale) }}</strong>
                                     </p>
                                     <small v-if="!row.complete">{{ t('ai.partial') }}</small>
                                 </div>
                             </div>
-                            <p v-if="overview.dataThrough" class="text-sm text-muted">{{ t('ai.dataThrough') }} {{ date(overview.dataThrough) }}
-                                · {{ t('ai.ruleVersion') }} {{ snapshot.ruleVersion }}</p>
-                            <p v-if="overview.nextRefresh" class="text-sm text-muted">{{ t('ai.nextRefresh') }} {{ date(overview.nextRefresh) }}</p>
                             <h2 class="text-lg font-semibold">{{ t('ai.highlights') }}</h2>
                             <p v-if="!highlights.length">{{ t('ai.empty') }}</p>
-                            <UButton v-for="(code, i) of highlights" :key="i" variant="ghost" class="w-full justify-between"
-                                trailing-icon="i-lucide-chevron-right" @click="select('insights', code)">{{ t('ai.' + code) }}</UButton>
+                            <div class="grid gap-2 lg:grid-cols-3">
+                                <UButton v-for="(code, i) of highlights" :key="i" variant="ghost" color="neutral"
+                                    class="AssistantRow" icon="i-lucide-lightbulb" trailing-icon="i-lucide-chevron-right"
+                                    @click="select('insights', code)">{{ t('ai.' + code) }}</UButton>
+                            </div>
                             <Facts :value="snapshot.reasons" />
-                            <details><summary class="cursor-pointer">{{ t('ai.report') }}</summary><Facts :value="snapshot.report" /></details>
+                            <details class="AssistantDisclosure">
+                                <summary><UIcon name="i-lucide-chart-column" />{{ t('ai.report') }}<UIcon name="i-lucide-chevron-down" /></summary>
+                                <div class="my-3 flex flex-wrap gap-x-5 gap-y-1 text-sm text-muted">
+                                    <span v-if="overview.dataThrough">{{ t('ai.dataThrough') }} {{ date(overview.dataThrough) }}</span>
+                                    <span>{{ t('ai.ruleVersion') }} {{ snapshot.ruleVersion }}</span>
+                                    <span v-if="overview.nextRefresh">{{ t('ai.nextRefresh') }} {{ date(overview.nextRefresh) }}</span>
+                                </div>
+                                <AnalysisReport :report="snapshot.report" :categories="categories" />
+                            </details>
                         </template>
                     </template>
                     <Questions v-else-if="section === 'questions'" :pid="pid" :categories="categories" />
@@ -198,5 +198,8 @@ onBeforeUnmount(() => {
                 </template>
             </section>
         </div>
-    </main>
+    </div>
 </template>
+
+
+<style src="~/assets/css/components/widgets/assistant.scss"></style>

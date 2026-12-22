@@ -1,12 +1,10 @@
-<template>
-    <ProjectSettings v-if="projectId" :key="projectId" :project-id="projectId" @close="navigateTo(localePath('/project/list'))" />
-    <NuxtLink v-else :to="localePath('/project/list')">{{ $t("errors.missing") }}</NuxtLink>
-</template>
-
 <script setup lang="ts">
-import { ProjectSettingGroups as ProjectSettings } from '~/components/widgets/project'
-
-const route = useRoute()
-const localePath = useLocalePath()
-const projectId = computed(() => parseProjectId(route.params.id))
+definePageMeta({
+    middleware: [to => {
+        const id = parseProjectId(to.params.id)
+        return navigateTo(id ? '/project/' + id + '/settings?from=list' : '/project/list', { replace: true })
+    }]
+})
 </script>
+
+<template><UProgress /></template>

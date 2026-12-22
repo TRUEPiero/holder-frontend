@@ -1,42 +1,35 @@
-<template>
-    <div class="ProjectDetail" :class="{ 'show-accounts': showAccounts }">
-        <div class="col-span-full flex flex-wrap items-center justify-between gap-2">
-            <h1>{{ project.title }}</h1>
-            <div class="flex flex-wrap gap-1">
-                <UButton :to="'/project/assistant/' + projectId" variant="ghost" icon="i-lucide-sparkles">{{ $t('ai.title') }}</UButton>
-                <CategoryManager v-if="project.id === projectId" :key="project.generation" />
-                <Members :key="projectId" :project-id="projectId" />
-            </div>
-        </div>
-        <div class="ProjectTabs">
-            <button type="button" :aria-pressed="!showAccounts && !accounts.activeId" @click="overview">
-                {{ $t('look.overview') }}
-            </button>
-            <button type="button" :aria-pressed="showAccounts" @click="showAccounts = true">
-                {{ $t('look.accounts') }}
-            </button>
-        </div>
-        <div class="ProjectPane"><ProjectInfo :project-id="projectId" /></div>
-        <aside class="AccountsPane"><slot :onSelect="onSelect" :onEmpty="onEmpty" /></aside>
-    </div>
-</template>
-
 <script setup lang="ts">
-import { CategoryManager } from '~/components/features/category-manager'
-import { Members } from '~/components/features/membership'
+import { projectPath } from '~/utils/workspace'
 import ProjectInfo from '../../info/ui/ProjectInfo.vue'
 
-defineProps<{ projectId: number }>()
-const project = useProjectStore()
+const props = defineProps<{ projectId: number, section: 'overview' | 'operations' | 'budgets' }>()
 const accounts = useCashboxStore()
-const showAccounts = ref(false)
+const route = useRoute()
+const loaded = ref(false)
+const requested = computed(() => parseProjectId(route.query.cashboxId))
+const selected = computed(() => loaded.value && props.section !== 'overview'
+    ? accounts.cashboxes.find(box => box.id === requested.value)
+    : undefined)
 
-function onEmpty() { showAccounts.value = true }
-function onSelect() { showAccounts.value = false }
-function overview() {
-    showAccounts.value = false
-    if (accounts.activeId) accounts.setActive()
+watch(selected, box => accounts.setActive(box), { immediate: true })
+
+function ready() {
+    loaded.value = true
+}
+
+function select() {
+    const section = props.section === 'budgets' ? 'budgets' : 'operations'
+    return navigateTo(projectPath(props.projectId, section, String(accounts.activeId)))
 }
 </script>
+
+<template>
+    <div class="ProjectDetail">
+        <div class="ProjectPane" :class="{ 'max-lg:order-last': section === 'operations' && !selected }">
+            <ProjectInfo :project-id="projectId" :section="section" :cashbox="selected" @select="select" />
+        </div>
+        <aside class="AccountsPane"><slot :select="select" :ready="ready" /></aside>
+    </div>
+</template>
 
 <style src="~/assets/css/components/widgets/project/detail.scss"></style>

@@ -51,5 +51,5 @@ const submit = async () => {
 
 watch(props, (value) => {
     state.title = value.project?.title || '';
-})
+}, { immediate: true })
 </script>

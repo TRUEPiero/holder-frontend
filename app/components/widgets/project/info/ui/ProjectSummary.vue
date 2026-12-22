@@ -86,7 +86,6 @@ onMounted(() => load(draft.value))
         <div class="row">
             <h2 id="summary-heading">{{ t('summary.title') }}</h2>
             <div class="flex items-center gap-1">
-                <slot name="actions" />
                 <UButton v-if="result && applied && !loading && !failure" icon="i-lucide-refresh-cw"
                     variant="ghost" :aria-label="t('summary.refresh')" :title="t('summary.refresh')"
                     @click="load(applied, true)" />

@@ -1,6 +1,7 @@
 <template>
-    <Modal 
-        :title="review ? t('reuse.review') : favorites ? t('reuse.title') : actionTitle"
+    <Modal
+        @after:leave="resetPanel"
+        :title="review ? t('reuse.confirmationTitle') : favorites ? t('reuse.title') : actionTitle"
         :description="t('transaction.transfer.description')" 
         :dismissible="!favoriteWriting && !loading" :close="!favoriteWriting && !loading"
         v-model="isOpen"
@@ -29,7 +30,7 @@
                     :disabled="loading" :label="t('ledger.retry')" @click="retry" />
             </div>
             <OperationReview v-else-if="review" :intent="review" :busy="loading" @back="review.repeatOf ? closeModal() : review = undefined" @confirm="confirm" />
-            <FavoritePanel v-if="isOpen && favorites" v-show="!review && !cashboxStore.pending"
+            <FavoritePanel v-if="favorites" v-show="!review && !cashboxStore.pending"
                 :pid="projectId" :cid="cashboxId" :conflict="favoriteConflict" @review="previewFavorite" @writing="favoriteWriting = $event" />
             <UForm v-if="!cashboxStore.pending && !review && !favorites" class="TransferForm" :state="state" :schema="schema" @submit="submit">
                 <SelectCashbox
@@ -135,13 +136,17 @@ const categoryOptions = computed(() => [
     ])
 ])
 
+// Keep the outgoing panel mounted until the dialog has finished fading out.
+function resetPanel() {
+    if (isOpen.value) return
+    favoriteWriting.value = false
+    review.value = undefined
+    favorites.value = false
+    verified.value = false
+}
+
 watch(isOpen, visible => {
-    if (!visible) {
-        favoriteWriting.value = false
-        review.value = undefined
-        favorites.value = false
-        verified.value = false
-    } else if (!cashboxStore.pending) void project.loadCategories()
+    if (visible && !cashboxStore.pending) void project.loadCategories()
 })
 watch(external, value => {
     if (!value) categoryId.value = 0
@@ -157,11 +162,13 @@ watch(categoryOptions, options => {
 })
 
 const income = () => {
+    resetPanel()
     setActiveIds('income', props.cashboxId)
     openModal()
 }
 
 const expense = () => {
+    resetPanel()
     setActiveIds('expense', props.cashboxId)
     openModal()
 }
@@ -179,12 +186,14 @@ function complete(intent: TransferIntent) {
 function openRepeat(intent: TransferIntent) {
     if (!intent.repeatOf || intent.projectId !== props.projectId || !project.canEdit ||
         generation !== project.generation || cashboxStore.pending || isOpen.value) return
+    resetPanel()
     review.value = intent
     openModal()
 }
 defineExpose({ openRepeat })
 
 function openFavorites() {
+    resetPanel()
     favorites.value = true
     openModal()
 }

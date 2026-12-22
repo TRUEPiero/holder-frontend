@@ -9,6 +9,10 @@ const mode = ref('question')
 const text = ref('')
 const intent = ref('spending')
 const category = ref(0)
+const replacementCategory = computed({
+    get: () => category.value || undefined,
+    set: (value: number | undefined) => { category.value = value ?? 0 }
+})
 const period = ref('today')
 const months = ref(1)
 const target = ref('5000')
@@ -63,43 +67,61 @@ async function submit(choice?: number) {
 </script>
 
 <template>
-    <div class="space-y-5">
+    <div class="AssistantQuestions space-y-5">
         <fieldset :disabled="busy" class="space-y-4">
-            <div class="flex flex-wrap gap-2">
+            <div class="QuestionModes flex flex-wrap gap-1">
                 <UButton v-for="name in ['question','replace','target']" :key="name" :aria-pressed="mode === name"
                     :variant="mode === name ? 'soft' : 'ghost'" @click="mode = name">{{ t('ai.' + (name === 'target' ? 'targetMode' : name)) }}</UButton>
             </div>
-            <template v-if="mode === 'question'">
-                <p class="text-sm text-muted">{{ t('ai.structured') }}</p>
-                <UTextarea v-model="text" :disabled="busy" class="w-full" :aria-label="t('ai.question')" :placeholder="t('ai.spending')" />
-                <div class="grid gap-1 sm:grid-cols-2">
-                    <UButton v-for="item in intents" :key="item" :variant="!text && intent === item ? 'soft' : 'ghost'"
-                        class="whitespace-normal text-left" @click="text = ''; intent = item">{{ t('ai.' + item) }}</UButton>
+            <div class="QuestionLayout" :class="{ 'has-prompts': mode === 'question' }">
+                <div class="min-w-0 space-y-4">
+                    <template v-if="mode === 'question'">
+                        <UFormField class="lg:hidden" :label="t('ai.prompts')">
+                            <USelect :model-value="text ? undefined : intent" :items="labels(intents)"
+                                :placeholder="t('ai.prompts')" class="w-full" :disabled="busy"
+                                @update:model-value="intent = $event; text = ''" />
+                        </UFormField>
+                        <UFormField :label="t('ai.ownQuestion')">
+                            <UTextarea v-model="text" variant="subtle" :rows="3" autoresize :maxrows="6"
+                                :disabled="busy" class="w-full" :placeholder="t('ai.' + intent)" />
+                        </UFormField>
+                    </template>
+                    <p v-else class="text-sm text-muted">{{ t('ai.simulationHint') }}</p>
+                    <div class="AssistantFields">
+                        <template v-if="mode === 'question' && ((!text && intent === 'spending') || answer?.status === 'clarify')">
+                            <UFormField :label="t('ai.period')">
+                                <USelect class="w-full" v-model="period" :items="labels(['today','yesterday','week','lastWeek','month','lastMonth','months'])" />
+                            </UFormField>
+                            <UInputNumber class="w-full" variant="subtle" v-if="period === 'months'" v-model="months" :min="1" :max="12" :aria-label="t('ai.months')" />
+                            <UFormField v-if="!text" :label="t('ai.category')">
+                                <USelectMenu variant="none" v-model="category" :items="categories" value-key="value" class="AssistantSelect w-full" />
+                            </UFormField>
+                        </template>
+                        <UFormField v-if="mode === 'target' || mode === 'question' && !text && intent === 'target'" :label="t('ai.monthlyTarget')">
+                            <UInput class="w-full" variant="subtle" v-model="target" inputmode="decimal" />
+                        </UFormField>
+                        <UFormField v-if="mode === 'target'" :label="t('ai.exclude')">
+                            <USelectMenu variant="none" v-model="excluded" multiple value-key="value" :items="props.categories" class="AssistantSelect w-full" />
+                        </UFormField>
+                        <template v-if="mode === 'replace'">
+                            <UFormField :label="t('ai.category')"><USelectMenu variant="none" v-model="replacementCategory" :placeholder="t('ai.pickCategory')" :items="props.categories" value-key="value" class="AssistantSelect w-full" /></UFormField>
+                            <UFormField :label="t('ai.targetCount')"><UInputNumber class="w-full" variant="subtle" v-model="count" :min="0" /></UFormField>
+                            <UFormField :label="t('ai.replacementCost')"><UInput class="w-full" variant="subtle" v-model="cost" inputmode="decimal" /></UFormField>
+                        </template>
+                    </div>
+                    <p v-if="!valid && (mode !== 'replace' || category > 0)" class="text-error">{{ t('ai.invalid') }}</p>
+                    <UButton class="justify-center w-full sm:w-auto" :icon="mode === 'question' ? 'i-lucide-send' : 'i-lucide-calculator'" :loading="busy" :disabled="!valid" @click="submit()">{{ t(mode === 'question' ? 'ai.ask' : 'ai.calculate') }}</UButton>
                 </div>
-            </template>
-            <p v-else class="text-sm text-muted">{{ t('ai.simulationHint') }}</p>
-            <template v-if="mode === 'question' && ((!text && intent === 'spending') || answer?.status === 'clarify')">
-                <UFormField :label="t('ai.period')">
-                    <USelect v-model="period" :items="labels(['today','yesterday','week','lastWeek','month','lastMonth','months'])" />
-                </UFormField>
-                <UInputNumber v-if="period === 'months'" v-model="months" :min="1" :max="12" :aria-label="t('ai.months')" />
-                <UFormField v-if="!text" :label="t('ai.category')">
-                    <USelectMenu v-model="category" :items="categories" value-key="value" class="w-full" />
-                </UFormField>
-            </template>
-            <UFormField v-if="mode === 'target' || mode === 'question' && !text && intent === 'target'" :label="t('ai.monthlyTarget')">
-                <UInput v-model="target" inputmode="decimal" />
-            </UFormField>
-            <UFormField v-if="mode === 'target'" :label="t('ai.exclude')">
-                <USelectMenu v-model="excluded" multiple value-key="value" :items="props.categories" class="w-full" />
-            </UFormField>
-            <template v-if="mode === 'replace'">
-                <UFormField :label="t('ai.category')"><USelectMenu v-model="category" :items="props.categories" value-key="value" class="w-full" /></UFormField>
-                <UFormField :label="t('ai.targetCount')"><UInputNumber v-model="count" :min="0" /></UFormField>
-                <UFormField :label="t('ai.replacementCost')"><UInput v-model="cost" inputmode="decimal" /></UFormField>
-            </template>
-            <p v-if="!valid" class="text-error">{{ t('ai.invalid') }}</p>
-            <UButton :loading="busy" :disabled="!valid" @click="submit()">{{ t(mode === 'question' ? 'ai.ask' : 'ai.calculate') }}</UButton>
+                <aside v-if="mode === 'question'" class="hidden lg:block">
+                    <h3 class="mb-2 text-sm font-semibold">{{ t('ai.prompts') }}</h3>
+                    <div class="grid gap-1 xl:grid-cols-2">
+                        <UButton v-for="item in intents" :key="item" :aria-pressed="!text && intent === item"
+                            :variant="!text && intent === item ? 'soft' : 'ghost'" class="AssistantPrompt"
+                            :icon="!text && intent === item ? 'i-lucide-check' : 'i-lucide-arrow-up-left'"
+                            @click="text = ''; intent = item">{{ t('ai.' + item) }}</UButton>
+                    </div>
+                </aside>
+            </div>
         </fieldset>
         <p v-if="error" role="alert">{{ t(error) }}</p>
         <div v-if="answer" class="space-y-3 rounded-xl bg-muted p-4" aria-live="polite">

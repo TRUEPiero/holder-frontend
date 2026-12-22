@@ -4,8 +4,9 @@ import { formatCurrency } from '~/utils/formatCurrency'
 const props = defineProps<{ value: unknown, field?: string }>()
 const { t, te, locale } = useI18n()
 const zone = inject('assistantZone', ref('UTC'))
-const money = new Set(['pace','targetAmount','replacement','upper','annual','medianIncome','saved','amount','income','expense','net','gross','delta','gap','remaining','monthlyTarget',
+const money = new Set(['baseline','rounding','regular','special','pace','targetAmount','replacement','upper','annual','medianIncome','saved','amount','income','expense','net','gross','delta','gap','remaining','monthlyTarget',
     'priceEffect','countEffect','refundEffect','averageCheck','previousCheck','groupDelta','projectDelta','withoutLargest'])
+const grouped = (value: unknown) => !!value && typeof value === 'object' && !isInstant(value)
 const entries = computed(() => {
     const data = props.value
     if (!data || typeof data !== 'object' || isInstant(data)) return
@@ -19,6 +20,10 @@ function label(key: string) {
 }
 const display = computed(() => {
     const value = props.value
+    if (props.field === 'specialDays' && typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 7) {
+        // The API numbers days from Monday (1) through Sunday (7).
+        return new Date(Date.UTC(2024, 0, value)).toLocaleDateString(locale.value, { weekday: 'long', timeZone: 'UTC' })
+    }
     if (value == null) return '—'
     if (typeof value === 'boolean') return t(value ? 'ai.yes' : 'ai.no')
     if (isInstant(value)) {
@@ -34,11 +39,11 @@ const display = computed(() => {
 </script>
 
 <template>
-    <dl v-if="entries" class="space-y-2 text-sm wrap-anywhere">
-        <div v-for="[key, item] in entries" :key="key" class="flex flex-wrap justify-between gap-x-4 gap-y-1">
-            <dt v-if="!Array.isArray(value)" class="text-muted">{{ label(key) }}</dt>
-            <dd :class="item && typeof item === 'object' && !isInstant(item) ? 'w-full border-s-2 border-accented ps-3' : 'font-medium tabular-nums'">
-                <Facts :value="item" :field="key" />
+    <dl v-if="entries" class="AssistantFacts wrap-anywhere" :class="{ FactArray: Array.isArray(value) }">
+        <div v-for="[key, item] in entries" :key="key">
+            <dt v-if="!Array.isArray(value)" :class="grouped(item) ? 'FactTitle' : 'text-muted'">{{ label(key) }}</dt>
+            <dd :class="grouped(item) ? 'FactGroup' : 'FactValue'">
+                <Facts :value="item" :field="Array.isArray(value) ? field : key" />
             </dd>
         </div>
     </dl>

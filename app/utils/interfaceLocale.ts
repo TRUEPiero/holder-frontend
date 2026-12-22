@@ -2,7 +2,7 @@ export type InterfaceLocale = 'ru' | 'en'
 
 export function legacyTarget(path: string) {
     if (path === '/en' || path === '/en/') return '/'
-    const match = /^\/en(\/(?:login|password\/reset|register(?:\/verify)?|project\/(?:list|(?:settings\/)?\d+)|user\/settings))\/?$/.exec(path)
+    const match = /^\/en(\/(?:login|password\/reset|register(?:\/verify)?|project\/(?:list|(?:(?:settings|assistant)\/)?\d+)|user\/settings))\/?$/.exec(path)
     return match?.[1]
 }
 

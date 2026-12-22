@@ -48,70 +48,39 @@
                     / {{ pagination.totalItems }}
                 </span>
                 <UPagination
-                    v-model:page="currentPage"
+                    :page="currentPage"
                     variant="ghost"
                     active-variant="soft"
                     :items-per-page="limit"
                     :sibling-count="1"
                     :ui="{ list: 'flex-wrap justify-center', first: edgeClass, last: edgeClass }"
                     :total="pagination.totalPages * limit"
-                    @update:page="getTableData"
+                    @update:page="changePage"
                 />
             </div>
         </div>
-        <UModal v-model:open="settingModal.isOpen.value" :title="t('look.settings')">
-            <template #close>
-                <UButton type="button" color="neutral" variant="ghost" :aria-label="t('settings.close')">
-                    <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                        stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg>
-                </UButton>
-            </template>
-            <template #body>
-                <ProjectSettings embedded v-if="projectId" :project-id="projectId" @close="settingModal.closeModal()" />
-            </template>
-        </UModal>
     </div>
-
-    <DeleteProject
-        :title="selected?.title"
-        v-model="deleteModal.isOpen.value" 
-        :project-id="selected?.id" 
-        @close="deleteModal.closeModal"
-        @delete="deleteHandler"
-    />
-    <UpdateProject 
-        v-model="editModal.isOpen.value" 
-        :project="selected"
-        @close="editModal.closeModal"
-        @edit="editHandler"
-    />
 </template>
 
 <script setup lang="ts">
 import Button from '~/components/shared/ui/button/index.vue'
 import { CreateProject } from '~/components/features/project-create'
 import { JoinProject } from '~/components/features/membership'
-import { DeleteProject } from '~/components/features/project-delete'
-import { UpdateProject } from '~/components/features/project-update'
-import ProjectSettings from '../../setting-groups/ui/ProjectSettingGroups.vue';
 
 import { getProjects, type Project } from '~/components/entities/project'
 import { projectRole } from '~/components/entities/membership'
 
 import type { DropdownMenuItem, TableColumn, TableRow } from '@nuxt/ui';
 
-import { useModal } from '~/components/shared/lib/modal';
 import { usePagination } from '../lib/pagination';
 
 const { t, locale } = useI18n();
 const localePath = useLocalePath()
-const editModal = useModal();
-const deleteModal = useModal();
-const settingModal = useModal();
+const route = useRoute()
 const { currentPage, limit, pagination } = usePagination();
 const edgeClass = computed(() => pagination.value.totalPages > 4 ? 'hidden sm:inline-flex' : 'hidden')
 
-const projectId = ref<number>();
+currentPage.value = parseProjectId(route.query.page) ?? 1
 const user = useUserStore()
 const editableId = ref<number>()
 let menuRevision = 0
@@ -159,6 +128,7 @@ const columns = computed<TableColumn<Project>[]>(() => [
                 () => h(
                     Button,
                     {
+                        id: 'row-' + row.original.id,
                         icon: 'i-lucide-ellipsis',
                         'aria-label': t('project.actions') + ' · ' + row.original.title + ' #' + row.original.id,
                         color: 'neutral',
@@ -172,7 +142,7 @@ const columns = computed<TableColumn<Project>[]>(() => [
 
 const { loading, run, failure } = useRequest();
 const data = ref<Project[]>([]);
-const selected = ref<Project>();
+
 const loaded = ref(false)
 const firstProject = computed(() => loaded.value && !failure.value && !loading.value &&
     pagination.value.currentPage === 1 && pagination.value.totalItems === 0 && !data.value.length)
@@ -188,35 +158,23 @@ function balanceTone(balance: string) {
 
 const getRowItems = (row: TableRow<Project>): DropdownMenuItem[] => {
     const owner = !!user.user && row.original.ownerId === user.user.id
+    const destination = (action?: 'rename' | 'remove') => ({
+        path: '/project/' + row.original.id + '/settings',
+        query: { from: 'list', page: String(currentPage.value), action }
+    })
     const items: DropdownMenuItem[] = [
-        {
-            label: t('project.table.actions.settings'), icon: 'i-lucide-settings',
-            onSelect() {
-                settingModal.openModal()
-                projectId.value = row.original.id
-            }
-        }
+        { label: t('project.table.actions.settings'), icon: 'i-lucide-settings', to: destination() }
     ]
     if (owner || editableId.value === row.original.id) items.push({
-            label: t('project.table.actions.edit'), icon: 'i-lucide-pencil',
-            onSelect() {
-                selected.value = row.original;
-                editModal.openModal();
-            }
-        })
+        label: t('project.table.actions.edit'), icon: 'i-lucide-pencil', to: destination('rename')
+    })
     if (owner) items.push({
-            label: t('project.table.actions.delete'),
-            color: 'error', icon: 'i-lucide-trash-2',
-            onSelect() {
-                selected.value = row.original;
-                deleteModal.openModal();
-            }
-        })
+        label: t('project.table.actions.delete'), color: 'error', icon: 'i-lucide-trash-2', to: destination('remove')
+    })
     return items
 }
 
 async function getTableData(): Promise<void> {
-
     const userId = user.user?.id
     const page = currentPage.value ?? 1
     const result = await run(() => getProjects(page, limit))
@@ -224,34 +182,28 @@ async function getTableData(): Promise<void> {
 
     const { items, pagination: meta } = result.data
     if (!items.length && page > 1 && page > meta.totalPages) {
-        currentPage.value = Math.max(1, meta.totalPages)
-        await getTableData()
+        await changePage(Math.max(1, meta.totalPages))
         return
     }
     data.value = items
     pagination.value = meta
     loaded.value = true
-
+    const focus = parseProjectId(route.query.focus)
+    if (focus) {
+        await nextTick()
+        document.getElementById('row-' + focus)?.focus()
+    }
 }
 
-const deleteHandler = async () => {
-
-    deleteModal.closeModal();
-
-    await getTableData();
-
-}
-const editHandler = async () => {
-
-    editModal.closeModal();
-
-    await getTableData();
-
+function changePage(page: number) {
+    return navigateTo({ path: '/project/list', query: { page } }, { replace: true })
 }
 
-onMounted(async () => {
-    await getTableData();
+watch(() => route.query.page, value => {
+    currentPage.value = parseProjectId(value) ?? 1
+    void getTableData()
 })
+onMounted(getTableData)
 </script>
 
 <style src="~/assets/css/components/widgets/project/table.scss"></style>

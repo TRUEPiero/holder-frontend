@@ -17,7 +17,7 @@ test.each([
 
 test('only known English paths have a canonical destination', () => {
     for (const path of ['/', '/login', '/register', '/register/verify', '/project/42',
-        '/project/list', '/project/settings/3', '/user/settings']) {
+        '/project/list', '/project/settings/3', '/project/assistant/117', '/user/settings']) {
         expect(legacyTarget('/en' + path)).toBe(path)
         expect(legacyTarget(path)).toBeUndefined()
     }

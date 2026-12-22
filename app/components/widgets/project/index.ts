@@ -1,3 +1,6 @@
 export { default as ProjectTable } from './table/ui/ProjectTable.vue'
 export { default as ProjectDetail } from './detail/ui/ProjectDetail.vue'
 export { default as ProjectSettingGroups } from './setting-groups/ui/ProjectSettingGroups.vue'
+export { default as ProjectNavigation } from './detail/ui/ProjectNavigation.vue'
+export { default as ProjectBasics } from './setting-groups/ui/ProjectBasics.vue'
+export { default as BudgetPlanning } from './info/ui/BudgetPlanning.vue'

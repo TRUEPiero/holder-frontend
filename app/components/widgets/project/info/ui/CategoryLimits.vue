@@ -30,6 +30,14 @@ function show(next: typeof view.value) {
     view.value = next
     amount.value = card.value?.amount ?? ''
 }
+const budgetActions = computed(() => [
+    { label: t('plan.edit'), icon: 'i-lucide-pencil', onSelect: () => show('edit') },
+    ...(card.value?.status === 'active' ? [{
+        label: t('plan.finish'), icon: 'i-lucide-circle-stop', color: 'error' as const,
+        onSelect: () => show('finish')
+    }] : [])
+])
+
 function back() {
     show('list')
     card.value = undefined
@@ -106,8 +114,15 @@ onMounted(() => load())
             @cancel="back" @submit="input => save(() => createLimit(pid, input))" />
         <template v-else-if="card">
             <div class="flex items-center justify-between gap-2">
-                <strong class="wrap-anywhere">{{ card.title }}</strong>
+                <UButton v-if="view === 'detail'" variant="ghost" color="neutral" icon="i-lucide-arrow-left"
+                    :aria-label="t('team.back')" :title="t('team.back')" :disabled="busy" @click="back" />
+                <strong class="min-w-0 flex-1 wrap-anywhere">{{ card.title }}</strong>
                 <UBadge variant="soft">{{ t('plan.' + card.status) }}</UBadge>
+                <UDropdownMenu v-if="view === 'detail' && canUpdate && card.status !== 'finished'"
+                    :items="budgetActions" :content="{ align: 'end', sideOffset: 6 }">
+                    <UButton variant="ghost" color="neutral" icon="i-lucide-ellipsis" :disabled="busy"
+                        :aria-label="t('plan.actions')" :title="t('plan.actions')" />
+                </UDropdownMenu>
             </div>
             <p class="text-sm text-muted">{{ budgetDate(card.startDate, locale) }} – {{ budgetDate(card.finishedAt ?? card.endDate, locale) }}</p>
             <dl class="space-y-2">
@@ -127,17 +142,12 @@ onMounted(() => load())
                 </UFormField>
                 <div class="flex flex-wrap justify-end gap-2">
                     <UButton variant="ghost" :disabled="busy" @click="needsRefresh ? back() : show('detail')">{{ t('look.cancel') }}</UButton>
-                    <UButton type="submit" :loading="busy" :disabled="needsRefresh || (view === 'edit' && !budgetAmount(amount))">
+                    <UButton type="submit" :color="view === 'finish' ? 'error' : 'primary'" :loading="busy" :disabled="needsRefresh || (view === 'edit' && !budgetAmount(amount))">
                         {{ t(view === 'edit' ? 'catalog.save' : 'plan.finish') }}
                     </UButton>
                 </div>
             </UForm>
-            <div v-else class="flex flex-wrap gap-2">
-                <UButton variant="ghost" icon="i-lucide-arrow-left" :disabled="busy" @click="back">{{ t('team.back') }}</UButton>
-                <PersonalAlerts v-if="card.status !== 'finished'" :pid="pid" kind="category" :id="card.id" />
-                <UButton v-if="canUpdate && card.status !== 'finished'" variant="soft" @click="show('edit')">{{ t('plan.edit') }}</UButton>
-                <UButton v-if="canUpdate && card.status === 'active'" variant="ghost" color="error" @click="show('finish')">{{ t('plan.finish') }}</UButton>
-            </div>
+            <PersonalAlerts v-else-if="card.status !== 'finished'" :pid="pid" kind="category" :id="card.id" />
         </template>
         <template v-else>
             <div class="flex flex-wrap items-center justify-between gap-2">

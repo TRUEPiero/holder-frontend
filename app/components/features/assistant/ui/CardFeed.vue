@@ -25,6 +25,12 @@ const variant = ref<number>()
 const days = ref(7)
 const labels = (keys: string[]) => [{ label: t('ai.any'), value: 'any' },
     ...keys.map(value => ({ value, label: t('ai.' + value) }))]
+const topicIcons: Record<string, string> = {
+    A01: 'i-lucide-trending-up', A02: 'i-lucide-receipt', A03: 'i-lucide-shopping-cart',
+    A04: 'i-lucide-triangle-alert', A05: 'i-lucide-piggy-bank', A06: 'i-lucide-search',
+    A07: 'i-lucide-calendar-days', A08: 'i-lucide-wallet', A09: 'i-lucide-chart-column',
+    A10: 'i-lucide-chart-pie', D01: 'i-lucide-copy'
+}
 const caption = (row: Card) => t('ai.' + (row.code ?? row.topic))
 const categoryName = (id?: number | null) => id ? props.categories.find(row => row.value === id)?.label ?? '#' + id : ''
 let applied: Filters = {}
@@ -114,9 +120,12 @@ onMounted(() => load())
 
 <template>
     <section class="space-y-4">
-        <details class="rounded-xl bg-muted p-3" :open="!!initial">
-            <summary class="cursor-pointer font-medium">{{ t('ai.filters') }}</summary>
-            <fieldset :disabled="busy" class="mt-4 flex flex-wrap items-end gap-3">
+        <details class="AssistantDisclosure" :open="!!initial">
+            <summary>
+                <UIcon name="i-lucide-sliders-horizontal" />{{ t('ai.filters') }}
+                <UIcon name="i-lucide-chevron-down" />
+            </summary>
+            <fieldset :disabled="busy" class="AssistantFilters">
                 <UFormField :label="t('ai.topic')">
                     <USelect :model-value="topic || 'any'" :items="labels(topics)" @update:model-value="topic = $event" />
                 </UFormField>
@@ -124,26 +133,36 @@ onMounted(() => load())
                     <USelect :model-value="state || 'any'" :items="labels(['new','viewed','accepted','snoozed','hidden'])" @update:model-value="state = $event" />
                 </UFormField>
                 <UFormField :label="t('ai.category')" class="min-w-0">
-                    <USelectMenu v-model="category" value-key="value" :items="[{ label: t('ai.any'), value: 0 }, ...categories]" class="max-w-full" />
+                    <USelectMenu variant="none" v-model="category" value-key="value" :items="[{ label: t('ai.any'), value: 0 }, ...categories]" class="AssistantSelect w-full" />
                 </UFormField>
-                <UCheckbox v-model="filterDates" :label="t('ai.period') + ' UTC'" />
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <UCheckbox v-model="filterDates" :label="t('ai.period') + ' UTC'" />
+                    <UButton :disabled="filterDates && from > to" @click="load()">{{ t('summary.apply') }}</UButton>
+                </div>
                 <template v-if="filterDates">
                     <CalendarField v-model="from" :label="t('ai.from')" :max="today" />
                     <CalendarField v-model="to" :label="t('ai.to')" :max="today" />
                 </template>
-                <UButton :disabled="filterDates && from > to" @click="load()">{{ t('summary.apply') }}</UButton>
             </fieldset>
         </details>
         <p v-if="busy" role="status">{{ t('ai.loading') }}</p>
         <p v-if="error" role="alert">{{ t(error) }} <UButton variant="link" @click="load()">{{ t('ai.retry') }}</UButton></p>
         <p v-else-if="!rows.length && !busy" class="text-muted">{{ t('ai.empty') }}</p>
-        <button v-for="row in rows" :key="row.id" type="button" class="flex w-full items-center justify-between gap-3 border-b border-default py-3 text-left hover:text-primary"
-            :disabled="busy" @click="open(row.id, $event)">
-            <span><strong>{{ caption(row) }}</strong> {{ categoryName(row.categoryId) }}
-                <small v-if="row.status" class="block text-muted">{{ t('ai.' + row.status) }} · {{ t('ai.score') }} {{ row.score }}</small>
-            </span>
-            <UIcon class="shrink-0" name="i-lucide-chevron-right" />
-        </button>
+        <div v-if="rows.length" class="AssistantFeed">
+            <button v-for="row in rows" :key="row.id" type="button" class="AssistantRow" aria-haspopup="dialog"
+                :disabled="busy" @click="open(row.id, $event)">
+                <UIcon :name="topicIcons[row.code ?? row.topic ?? ''] ?? 'i-lucide-lightbulb'" />
+                <span class="min-w-0 flex-1">
+                    <strong class="block font-semibold">{{ caption(row) }}</strong>
+                    <small v-if="row.categoryId" class="block text-muted">{{ categoryName(row.categoryId) }}</small>
+                </span>
+                <span v-if="row.status" class="text-right">
+                    <UBadge variant="soft">{{ t('ai.' + row.status) }}</UBadge>
+                    <small v-if="row.score != null" class="block text-muted">{{ t('ai.score') }} {{ row.score }}</small>
+                </span>
+                <UIcon class="shrink-0" name="i-lucide-chevron-right" />
+            </button>
+        </div>
         <UButton v-if="cursor" :loading="busy" variant="soft" @click="load(true)">{{ t('ai.more') }}</UButton>
         <UModal v-if="detail" open :title="caption(detail)" :dismissible="!busy" :close="!busy" @update:open="detail = undefined">
             <template #body>
@@ -154,7 +173,7 @@ onMounted(() => load())
                     <p v-if="['A01','A02','A03'].includes(detail.topic ?? detail.code ?? '')" class="text-sm text-muted">{{ t('ai.withoutPrice') }}</p>
                     <Facts v-if="detail.snapshot" :value="detail.snapshot" />
                     <Facts v-if="detail.evidence || evidence" :value="detail.evidence ?? evidence?.evidence" />
-                    <details v-if="detail.scoreParts"><summary class="cursor-pointer">{{ t('ai.scoreParts') }}</summary><p>{{ t('ai.scoreHelp') }}</p><Facts :value="detail.scoreParts" /></details>
+                    <details v-if="detail.scoreParts" class="AssistantDisclosure"><summary><UIcon name="i-lucide-chart-column" />{{ t('ai.scoreParts') }}<UIcon name="i-lucide-chevron-down" /></summary><p>{{ t('ai.scoreHelp') }}</p><Facts :value="detail.scoreParts" /></details>
                     <template v-if="detail.variants?.length">
                         <button v-for="(item, i) in detail.variants" :key="i" :aria-pressed="variant === i"
                             class="w-full rounded-xl bg-muted p-3 text-left aria-pressed:ring-2 aria-pressed:ring-primary"
@@ -163,7 +182,7 @@ onMounted(() => load())
                         </button>
                     </template>
                     <div v-if="result"><p class="text-sm text-muted">{{ t('ai.beforeAfter') }}</p><h3>{{ t('ai.outcome') }}</h3><Facts :value="result" /></div>
-                    <div class="flex flex-wrap gap-2">
+                    <div class="flex flex-wrap items-center justify-end gap-2">
                         <UButton v-if="detail.actions?.includes('accept')" :disabled="busy || detail.topic === 'A05' && variant === undefined"
                             @click="react('accept')">{{ t('ai.accept') }}</UButton>
                         <template v-if="detail.actions?.includes('snooze')">

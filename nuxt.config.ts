@@ -16,6 +16,9 @@ export default defineNuxtConfig({
     storageKey: 'holder_mode'
   },
   devtools: { enabled: true },
+  icon: {
+    clientBundle: { icons: ['lucide:x'] }
+  },
 
   modules: [
     '@nuxt/ui',

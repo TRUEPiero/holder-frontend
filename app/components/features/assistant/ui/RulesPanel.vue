@@ -154,55 +154,78 @@ onMounted(load)
 </script>
 
 <template>
-    <div class="space-y-4">
-        <p>{{ t('ai.rulesHint') }}</p>
+    <div class="max-w-[900px] space-y-4">
         <p v-if="busy" role="status">{{ t('ai.loading') }}</p>
         <p v-if="error" role="alert">{{ t(error) }} <UButton variant="link" @click="load">{{ t('ai.retry') }}</UButton></p>
         <p v-if="published" role="status">{{ t('ai.published') }}</p>
-        <fieldset :disabled="busy" class="space-y-4">
-            <h2 v-if="active" class="font-semibold">{{ t('ai.active') }} · v{{ active.version }}</h2>
+        <fieldset :disabled="busy" class="min-w-0 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <h3 v-if="active" class="flex items-center gap-2 font-semibold">
+                        {{ t('ai.active') }} <UBadge variant="soft">v{{ active.version }}</UBadge>
+                    </h3>
+                    <p class="mt-1 text-sm text-muted">{{ t('ai.rulesHint') }}</p>
+                </div>
+                <UButton v-if="manager && !draft" icon="i-lucide-plus" @click="create()">{{ t('ai.create') }}</UButton>
+            </div>
             <template v-if="manager && !draft">
                 <p v-if="!financial">{{ t('ai.sharedDraft') }}</p>
-                <div class="flex flex-wrap items-end gap-2">
-                    <UButton @click="create()">{{ t('ai.create') }}</UButton>
-                    <UFormField :label="t('ai.draftId')"><UInput v-model="draftId" /></UFormField>
-                    <UButton variant="soft" :disabled="!uuid(draftId)" @click="reload">{{ t('ai.load') }}</UButton>
-                </div>
-                <details>
-                    <summary class="cursor-pointer">{{ t('ai.versions') }}</summary>
+                <details class="AssistantDisclosure">
+                    <summary><UIcon name="i-lucide-folder-open" />{{ t('ai.openDraft') }}<UIcon name="i-lucide-chevron-down" /></summary>
+                    <div class="mt-2 flex flex-wrap items-end gap-2">
+                        <UFormField class="min-w-0 grow" :label="t('ai.draftId')">
+                            <UInput v-model="draftId" class="w-full" variant="subtle" />
+                        </UFormField>
+                        <UButton variant="soft" :disabled="!uuid(draftId)" @click="reload">{{ t('ai.load') }}</UButton>
+                    </div>
+                </details>
+                <details class="AssistantDisclosure">
+                    <summary><UIcon name="i-lucide-history" />{{ t('ai.versions') }}<UIcon name="i-lucide-chevron-down" /></summary>
                     <div class="flex flex-wrap gap-2 py-2">
                         <UButton v-for="number in [0,...versions.map(row => row.version)]" :key="number" variant="soft"
                             @click="async () => { viewed = await run(() => api.version(number)) }">v{{ number }}</UButton>
                         <UButton v-if="cursor" @click="history(true)">{{ t('ai.more') }}</UButton>
                     </div>
                     <div v-if="viewed" class="space-y-2">
-                        <h3>v{{ viewed.version }} · {{ viewed.reason }}</h3>
-                        <Facts :value="viewed.payload" />
-                        <UButton @click="create(viewed.version)">{{ t('ai.restore') }}</UButton>
+                        <p v-if="viewed.reason">{{ viewed.reason }}</p>
+                        <Facts v-if="Object.keys(viewed.payload.overrides).length || viewed.payload.customRules.length" :value="viewed.payload" />
+                        <p v-else class="text-sm text-muted">{{ t('ai.defaultRules') }}</p>
+                        <UButton variant="soft" icon="i-lucide-rotate-ccw" @click="create(viewed.version)">{{ t('ai.restore') }} · v{{ viewed.version }}</UButton>
                     </div>
                 </details>
             </template>
-            <div v-if="draft" class="space-y-2">
-                <p>{{ t('ai.draft') }} · v{{ draft.baseVersion }} · {{ draft.id }} · #{{ draft.revision }}</p>
-                <UButton variant="ghost" @click="reload">{{ t('ai.retry') }}</UButton>
-                <UButton variant="ghost" color="error" @click="remove">{{ t('ai.remove') }}</UButton>
+            <div v-if="draft" class="flex flex-wrap items-center gap-2 rounded-xl bg-muted p-3">
+                <div class="min-w-0 grow">
+                    <strong>{{ t('ai.draft') }} #{{ draft.revision }}</strong>
+                    <span class="ms-2 text-sm text-muted">v{{ draft.baseVersion }}</span>
+                    <details class="AssistantDisclosure">
+                        <summary>{{ t('ai.draftId') }}<UIcon name="i-lucide-chevron-down" /></summary>
+                        <code class="select-all text-sm wrap-anywhere">{{ draft.id }}</code>
+                    </details>
+                </div>
+                <UButton variant="ghost" icon="i-lucide-refresh-cw" @click="reload">{{ t('ai.retry') }}</UButton>
+                <UButton variant="ghost" color="error" icon="i-lucide-trash-2" @click="remove">{{ t('ai.remove') }}</UButton>
             </div>
             <template v-if="catalog">
-                <USelect v-model="code" :aria-label="t('ai.topic')" :items="Object.keys(catalog.catalog).map(value => ({ value, label: label(value) }))" />
-                <div v-for="(limits,name) in catalog.catalog[code]" :key="name" class="flex flex-wrap items-center justify-between gap-2">
-                    <div>{{ label(name) }}<small class="block text-muted">{{ limits.min }} – {{ limits.max }} · {{ t('ai.step') }} {{ limits.step }}</small></div>
+                <div class="flex flex-wrap items-center justify-between gap-3 border-t border-default pt-5">
+                    <h3 class="font-semibold">{{ t('ai.ruleParameters') }}</h3>
+                    <USelect v-model="code" class="w-full sm:w-80" :aria-label="t('ai.topic')" :items="Object.keys(catalog.catalog).map(value => ({ value, label: label(value) }))" />
+                </div>
+                <div v-for="(limits,name) in catalog.catalog[code]" :key="name" class="RuleParameter">
+                    <div>{{ label(name) }}<small v-if="payload" class="block text-muted">{{ limits.min }} – {{ limits.max }} · {{ t('ai.step') }} {{ limits.step }}</small></div>
                     <template v-if="payload">
-                        <UInputNumber :aria-label="label(name)" :min="limits.min" :max="limits.max" :step="limits.step"
+                        <UInputNumber class="w-full min-w-0" variant="subtle" :aria-label="label(name)" :min="limits.min" :max="limits.max" :step="limits.step"
                             :model-value="Number(payload.overrides[code]?.[name] ?? limits.initial)" @update:model-value="override(name,$event)" />
                         <UButton variant="ghost" @click="override(name,undefined)">{{ t('ai.reset') }}</UButton>
                     </template>
-                    <b v-else>{{ active?.payload.overrides[code]?.[name] ?? limits.initial }}</b>
+                    <b v-else class="text-end tabular-nums">{{ active?.payload.overrides[code]?.[name] ?? limits.initial }}</b>
                 </div>
                 <template v-if="payload">
                     <UCheckbox :model-value="payload.overrides[code]?.enabled !== false" :label="t('ai.enabled')"
                         @update:model-value="override('enabled',$event === true)" />
                     <UFormField :label="t('ai.priority')"><UInputNumber :min="0" :max="100" :model-value="Number(payload.overrides[code]?.priority ?? 50)"
                         @update:model-value="override('priority',$event)" /></UFormField>
+                    <h3 class="border-t border-default pt-5 font-semibold">{{ t('ai.customRules') }}</h3>
                     <div class="flex flex-wrap items-end gap-2">
                         <UFormField :label="t('ai.template')"><USelect v-model="template"
                             :items="Object.keys(catalog.templates).map(value => ({ value,label:label(value) }))" /></UFormField>
@@ -230,11 +253,12 @@ onMounted(load)
                 <Facts v-else-if="active?.payload.customRules.length" :value="active.payload.customRules" />
             </template>
             <template v-if="draft && !dirty">
+                <h3 class="border-t border-default pt-5 font-semibold">{{ t('ai.checkDraft') }}</h3>
                 <div v-if="financial" class="flex flex-wrap items-end gap-2">
                     <CalendarField v-model="from" :label="t('ai.from')" :max="max" />
                     <CalendarField v-model="to" :label="t('ai.to')" :max="max" />
                     <UButton :disabled="!validPeriod" @click="check">{{ t('ai.preview') }}</UButton>
-                    <p>{{ zone }} · {{ t('ai.limitRange') }}</p>
+                    <p class="w-full text-sm text-muted">{{ zone }} · {{ t('ai.limitRange') }}</p>
                 </div>
                 <Facts v-if="preview" :value="preview" />
                 <UFormField v-if="!financial" :label="t('ai.previewId')"><UInput v-model="sharedPreview" /></UFormField>
@@ -247,3 +271,17 @@ onMounted(load)
         </fieldset>
     </div>
 </template>
+
+<style scoped>
+.RuleParameter {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px 16px;
+}
+.RuleParameter:has(input) { grid-template-columns: minmax(0, 1fr) minmax(160px, 220px) auto; }
+@media (max-width: 767px) {
+    .RuleParameter:has(input) { grid-template-columns: minmax(0, 1fr) auto; }
+    .RuleParameter:has(input) > div:first-child { grid-column: 1 / -1; }
+}
+</style>

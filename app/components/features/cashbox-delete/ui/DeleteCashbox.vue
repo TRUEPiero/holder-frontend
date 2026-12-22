@@ -1,8 +1,5 @@
 <template>
     <Modal v-model="isOpen" :title="t('cashbox.delete.header')" :description="t('cashbox.delete.description')">
-        <template #actions>
-            <ActionButton action="delete" color="error" :aria-label="t('cashbox.delete.header')" @click.stop="openModal()"/>
-        </template>
 
         <template #body>
             <strong>{{ title }}</strong>
@@ -17,7 +14,6 @@
 </template>
 
 <script setup lang="ts">
-import ActionButton from '~/components/shared/ui/ActionButton.vue'
 import Modal from '~/components/shared/ui/modal/index.vue'
 import Button from '~/components/shared/ui/button/index.vue'
 
@@ -35,6 +31,8 @@ const cashboxStore = useCashboxStore();
 const { t } = useI18n();
 
 const { isOpen, openModal, closeModal } = useModal();
+
+defineExpose({ openModal })
 
 const { loading, run } = useRequest();
 

@@ -2,7 +2,7 @@
     <Modal v-model="isOpen" :title="t('cashbox.create.header')" :description="t('cashbox.create.description')">
 
         <template #actions>
-            <Button :label="t('look.newBox')" icon="i-lucide-plus" @click="openModal" />
+            <UButton size="sm" variant="soft" class="px-3" :label="t('look.newBox')" icon="i-lucide-plus" @click="isOpen = true" />
         </template>
         
         <template #body>
@@ -44,7 +44,7 @@ const props = defineProps<{
 const emits = defineEmits(['created'])
 
 const { state, schema, resetForm } = useForm()
-const { isOpen, openModal, closeModal } = useModal();
+const { isOpen, closeModal } = useModal();
 
 const { loading, run } = useRequest();
 

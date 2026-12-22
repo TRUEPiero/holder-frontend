@@ -6,8 +6,8 @@ const props = defineProps<{ projectId: number }>()
 const { t } = useI18n()
 const user = useUserStore()
 const project = useProjectStore()
-const manage = computed(() => project.id === props.projectId && project.isOwner)
-const open = ref(false)
+const denied = ref(false)
+const manage = computed(() => !denied.value && project.id === props.projectId && project.isOwner)
 const fields = reactive({ email: '' })
 const members = ref<Awaited<ReturnType<typeof listMembers>>>([])
 const roles = ref<Awaited<ReturnType<typeof listRoles>>>([])
@@ -64,6 +64,10 @@ async function run(action: 'load' | 'send' | 'edit') {
             if (alive) await load()
         }
     } catch (reason) {
+        if (reason instanceof ApiFailure && reason.status === 403) {
+            denied.value = true
+            members.value = []
+        }
         if (action === 'send') {
             const status = reason instanceof ApiFailure ? reason.status : 0
             if (status === 429) inviteError.value = 'team.rateLimit'
@@ -78,59 +82,50 @@ async function run(action: 'load' | 'send' | 'edit') {
 }
 
 watch(() => fields.email, () => { inviteError.value = notice.value = '' }, { flush: 'sync' })
-watch(open, value => {
-    inviteError.value = ''
-    pending.value = undefined
-    fields.email = ''
-    if (value) void run('load')
-})
+onMounted(() => run('load'))
 </script>
 
 <template>
-    <UModal v-model:open="open" :title="modalTitle" :close="!busy" :dismissible="!busy">
-        <UButton variant="ghost" icon="i-lucide-users" :label="t('team.title')" />
-        <template #body>
-            <div v-if="confirmation" class="space-y-4">
-                <div aria-live="polite" class="space-y-1">
-                    <p class="font-semibold wrap-anywhere">{{ confirmation.name }}</p>
-                    <p v-if="confirmation.role === null" class="text-sm text-muted">{{ t('team.loss') }}</p>
-                    <p v-else class="flex flex-wrap items-center gap-2 text-sm text-muted">
-                        {{ roleLabel(confirmation.current) }}
-                        <UIcon name="i-lucide-arrow-right" aria-hidden="true" />
-                        <strong class="text-primary">{{ roleLabel(roles.find(r => r.id === confirmation?.role)?.name ?? '') }}</strong>
-                    </p>
-                </div>
-                <div class="flex flex-wrap justify-end gap-2">
-                    <UButton color="neutral" variant="ghost" :disabled="busy" @click="pending = undefined">{{ t('team.cancel') }}</UButton>
-                    <UButton :color="confirmation.role === null ? 'error' : 'primary'" :loading="busy" @click="run('edit')">
-                        {{ confirmation.role === null ? t('team.removeAction') : t('team.changeAction') }}
-                    </UButton>
-                </div>
-            </div>
-            <div v-else class="space-y-4">
-                <UForm v-if="manage" :state="fields" class="flex flex-wrap gap-2" @submit="run('send')">
-                    <UInput v-model="fields.email" class="grow" type="email" placeholder="Email" aria-label="Email"
-                        :disabled="busy" :aria-invalid="!!inviteError" required maxlength="254" />
-                    <UButton type="submit" :disabled="busy || !fields.email.trim()">{{ t('team.invite') }}</UButton>
-                </UForm>
-                <p v-if="inviteError" role="alert" class="text-sm">{{ t(inviteError) }}</p>
-                <p v-if="notice" role="status">{{ t(notice) }}</p>
-                <p v-if="error" role="alert">{{ t(error) }} <UButton variant="link" @click="run('load')">{{ t('summary.retry') }}</UButton></p>
-                <p v-if="!busy && !members.length && !error">{{ t('team.empty') }}</p>
-                <div v-for="member in members" :key="member.id" class="flex flex-wrap items-center gap-2 border-t border-default pt-3">
-                    <span class="grow wrap-anywhere">{{ member.name || '#' + member.userId }}</span>
-                    <template v-if="manage && member.role.toLowerCase() !== 'owner' && member.userId !== user.user?.id">
-                        <USelect v-if="roles.length" :aria-label="t('team.role')" :placeholder="member.role || t('team.role')"
-                            :disabled="busy" :items="roles.map(r => ({ value: r.id, label: roleLabel(r.name), disabled: r.name === member.role }))"
-                            :model-value="roles.find(r => r.name === member.role)?.id"
-                            @update:model-value="id => { if (id) pending = { id: member.id, name: member.name || '#' + member.userId, current: member.role, role: id } }" />
-                        <span v-else>{{ roleLabel(member.role) }}</span>
-                        <UButton color="error" variant="ghost" icon="i-lucide-user-minus" :aria-label="t('team.remove')"
-                            :disabled="busy" @click="pending = { id: member.id, name: member.name || '#' + member.userId, current: member.role, role: null }" />
-                    </template>
-                    <span v-else>{{ roleLabel(member.role) }}</span>
-                </div>
-            </div>
-        </template>
-    </UModal>
+    <div v-if="confirmation" class="space-y-4">
+        <h3 class="font-semibold">{{ modalTitle }}</h3>
+        <div aria-live="polite" class="space-y-1">
+            <p class="font-semibold wrap-anywhere">{{ confirmation.name }}</p>
+            <p v-if="confirmation.role === null" class="text-sm text-muted">{{ t('team.loss') }}</p>
+            <p v-else class="flex flex-wrap items-center gap-2 text-sm text-muted">
+                {{ roleLabel(confirmation.current) }}
+                <UIcon name="i-lucide-arrow-right" aria-hidden="true" />
+                <strong class="text-primary">{{ roleLabel(roles.find(r => r.id === confirmation?.role)?.name ?? '') }}</strong>
+            </p>
+        </div>
+        <div class="flex flex-wrap justify-end gap-2">
+            <UButton color="neutral" variant="ghost" :disabled="busy" @click="pending = undefined">{{ t('team.cancel') }}</UButton>
+            <UButton :color="confirmation.role === null ? 'error' : 'primary'" :loading="busy" @click="run('edit')">
+                {{ confirmation.role === null ? t('team.removeAction') : t('team.changeAction') }}
+            </UButton>
+        </div>
+    </div>
+    <div v-else class="space-y-4">
+        <UForm v-if="manage" :state="fields" class="flex flex-wrap gap-2" @submit="run('send')">
+            <UInput v-model="fields.email" class="grow" type="email" placeholder="Email" aria-label="Email"
+                :disabled="busy" :aria-invalid="!!inviteError" required maxlength="254" />
+            <UButton type="submit" :disabled="busy || !fields.email.trim()">{{ t('team.invite') }}</UButton>
+        </UForm>
+        <p v-if="inviteError" role="alert" class="text-sm">{{ t(inviteError) }}</p>
+        <p v-if="notice" role="status">{{ t(notice) }}</p>
+        <p v-if="error" role="alert">{{ t(error) }} <UButton variant="link" @click="run('load')">{{ t('summary.retry') }}</UButton></p>
+        <p v-if="!busy && !members.length && !error">{{ t('team.empty') }}</p>
+        <div v-for="member in members" :key="member.id" class="flex flex-wrap items-center gap-2 border-t border-default pt-3">
+            <span class="grow wrap-anywhere">{{ member.name || '#' + member.userId }}</span>
+            <template v-if="manage && member.role.toLowerCase() !== 'owner' && member.userId !== user.user?.id">
+                <USelect v-if="roles.length" :aria-label="t('team.role')" :placeholder="member.role || t('team.role')"
+                    :disabled="busy" :items="roles.map(r => ({ value: r.id, label: roleLabel(r.name), disabled: r.name === member.role }))"
+                    :model-value="roles.find(r => r.name === member.role)?.id"
+                    @update:model-value="id => { if (id) pending = { id: member.id, name: member.name || '#' + member.userId, current: member.role, role: id } }" />
+                <span v-else>{{ roleLabel(member.role) }}</span>
+                <UButton color="error" variant="ghost" icon="i-lucide-user-minus" :aria-label="t('team.remove')"
+                    :disabled="busy" @click="pending = { id: member.id, name: member.name || '#' + member.userId, current: member.role, role: null }" />
+            </template>
+            <span v-else>{{ roleLabel(member.role) }}</span>
+        </div>
+    </div>
 </template>

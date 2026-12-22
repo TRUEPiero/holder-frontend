@@ -5,8 +5,8 @@
             <span class="CashboxField__value">{{ value ?? cashbox[name] }}</span>
         </p>
 
-        <UFormField v-else-if="name !== 'balance'" class="CashboxField__label" :label="`${t(`cashbox.item.${name}`)}:`" :name="name" >
-            <Input class="CashboxField__input" v-model="data[name]" @click.stop/>
+        <UFormField v-else-if="name !== 'balance'" class="CashboxField__label" :label="t(`cashbox.item.${name}`)" :name="name" size="sm">
+            <Input size="sm" variant="none" class="CashboxField__input" v-model="data[name]" @click.stop/>
         </UFormField>
     </div>
 </template>

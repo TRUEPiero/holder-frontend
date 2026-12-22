@@ -22,21 +22,41 @@ onMounted(load)
 
 <template>
     <section class="space-y-4">
-        <h2 class="text-lg font-semibold">{{ t('ai.weeklyReport') }} · {{ zone }}</h2>
-        <div class="flex flex-wrap items-end gap-3">
-            <CalendarField v-model="start" :label="t('ai.weekStart')" :max="max" />
-            <UButton :disabled="!valid" :loading="busy" @click="load">{{ t('ai.retry') }}</UButton>
+        <div class="flex flex-wrap items-end justify-between gap-4">
+            <div>
+                <h2 class="text-lg font-semibold">{{ t('ai.weeklyReport') }} · {{ zone }}</h2>
+                <p class="text-sm text-muted">{{ t('ai.compare') }}</p>
+            </div>
+            <div class="flex flex-wrap items-end gap-2">
+                <CalendarField v-model="start" :label="t('ai.weekStart')" :max="max" />
+                <UButton variant="soft" icon="i-lucide-refresh-cw" :disabled="!valid" :loading="busy" @click="load">
+                    {{ t('ai.retry') }}
+                </UButton>
+            </div>
         </div>
         <p v-if="!valid || error" role="alert">{{ t(error || 'ai.invalid') }}</p>
-        <p v-if="reports.length">{{ t('ai.compare') }}</p>
-        <div v-for="(row, i) of reports" :key="row.period.from.toISOString()" class="grid gap-2 rounded-xl p-3 sm:grid-cols-3"
-            :class="i === 0 ? 'bg-primary/10' : 'bg-muted'">
-            <strong>{{ row.period.from.toLocaleDateString(locale, { timeZone: zone }) }} –
-                {{ new Date(+row.period.to - 1).toLocaleDateString(locale, { timeZone: zone }) }}</strong>
-            <p>{{ t('ai.income') }} · {{ formatCurrency(row.income, locale) }}</p>
-            <p>{{ t('ai.expense') }} · {{ formatCurrency(row.expense, locale) }}</p>
-            <small v-if="!row.complete">{{ t('ai.partial') }}</small>
-            <small v-if="row.income === '0' && row.expense === '0'">{{ t('ai.noActivity') }}</small>
-        </div>
+        <table v-if="reports.length" class="AssistantReport">
+            <thead>
+                <tr>
+                    <th scope="col">{{ t('ai.period') }}</th>
+                    <th scope="col">{{ t('ai.income') }}</th>
+                    <th scope="col">{{ t('ai.expense') }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr v-for="row in reports" :key="row.period.from.toISOString()">
+                    <th scope="row">
+                        {{ row.period.from.toLocaleDateString(locale, { timeZone: zone }) }} –
+                        {{ new Date(+row.period.to - 1).toLocaleDateString(locale, { timeZone: zone }) }}
+                        <small v-if="!row.complete" class="block text-muted">{{ t('ai.partial') }}</small>
+                        <small v-if="row.income === '0' && row.expense === '0'" class="block text-muted">{{ t('ai.noActivity') }}</small>
+                    </th>
+                    <td v-for="key in (['income', 'expense'] as const)" :key="key">
+                        <span class="sm:hidden text-muted text-xs">{{ t('ai.' + key) }}</span>
+                        <strong>{{ formatCurrency(row[key], locale) }}</strong>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
     </section>
 </template>

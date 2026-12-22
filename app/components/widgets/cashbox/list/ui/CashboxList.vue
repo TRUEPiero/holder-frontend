@@ -18,11 +18,11 @@
             <CreateCashbox v-if="project.canEdit" :project-id="projectId" @created="created" />
         </div>
         <template v-else>
-            <div class="my-4 flex gap-2">
-                <UInput v-model="search" class="min-w-0 flex-1" icon="i-lucide-search"
+            <div class="my-3 flex items-center gap-2">
+                <UInput v-model="search" variant="none" class="min-w-0 flex-1" :ui="{ base: 'bg-[var(--field-surface)]' }" icon="i-lucide-search"
                     :aria-label="t('cashbox.list.search_placeholder')" :placeholder="t('cashbox.list.search_placeholder')" />
                 <UDropdownMenu :items="sortItems" :content="{ align: 'end' }">
-                    <UButton variant="soft" color="neutral" icon="i-lucide-arrow-up-down"
+                    <UButton variant="ghost" class="size-[var(--field-height)] justify-center" color="neutral" icon="i-lucide-arrow-up-down"
                         :aria-label="t('guide.sort') + ' · ' + t('guide.' + order)" :title="t('guide.' + order)" />
                 </UDropdownMenu>
             </div>
@@ -47,7 +47,7 @@ import { useAccountPreferences, type AccountOrder } from '~/stores/accountPrefer
 import CashboxItem from '../../item/ui/CashboxItem.vue'
 import { visibleAccounts } from '../lib/accounts'
 
-const emit = defineEmits<{ selected: [], empty: [] }>()
+const emit = defineEmits<{ selected: [], ready: [] }>()
 const props = defineProps<{ projectId: number }>()
 const { t, locale } = useI18n()
 const project = useProjectStore()
@@ -99,7 +99,7 @@ async function getCashboxes() {
     cashboxStore.setCashboxes(fullList)
     preferences.reconcile(userId, pid, fullList.map(box => box.id))
     loaded.value = true
-    if (!fullList.length) emit('empty')
+    emit('ready')
 }
 
 watch(() => cashboxStore.needReload, requested => {

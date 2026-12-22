@@ -2,42 +2,32 @@
 import CategoryLimits from './CategoryLimits.vue'
 import Schedules from './Schedules.vue'
 
-defineProps<{ pid: number }>()
+defineProps<{ pid: number, schedules?: boolean }>()
 const { t } = useI18n()
 const project = useProjectStore()
-const open = ref(false)
+const route = useRoute()
 const locked = ref(false)
 const denied = ref(false)
-const tab = ref('limits')
 const canCreate = computed(() => project.canEdit && !denied.value)
 const canUpdate = computed(() => project.canEdit && !denied.value)
-watch(() => project.role, () => {
-    open.value = false
-    denied.value = false
-})
-watch(open, () => {
-    tab.value = 'limits'
-    locked.value = false
-})
+onBeforeRouteLeave(() => !locked.value)
+onBeforeRouteUpdate(() => !locked.value)
 </script>
 
 <template>
-    <UModal v-model:open="open" :title="t('plan.title')" :dismissible="!locked" :close="!locked">
-        <UButton icon="i-lucide-calendar-days" variant="ghost">{{ t('plan.title') }}</UButton>
-        <template #body>
-            <div v-if="open && project.id === pid" class="space-y-4 wrap-anywhere">
-                <div class="flex flex-wrap gap-1">
-                    <UButton v-for="name in ['limits', 'schedules']" :key="name" :disabled="locked"
-                        :aria-pressed="tab === name" :variant="tab === name ? 'soft' : 'ghost'" @click="tab = name">
-                        {{ t('plan.' + name) }}
-                    </UButton>
-                </div>
-                <p v-if="denied" role="alert">{{ t('errors.forbidden') }}</p>
-                <CategoryLimits v-if="tab === 'limits'" :pid="pid" :can-create="canCreate" :can-update="canUpdate"
-                    @lock="locked = $event" @denied="denied = true" />
-                <Schedules v-else :pid="pid" :manage="canCreate && canUpdate"
-                    @lock="locked = $event" @denied="denied = true" />
+    <div v-if="project.id === pid" class="space-y-4 wrap-anywhere">
+        <p v-if="denied" role="alert">{{ t('errors.forbidden') }}</p>
+        <Schedules v-if="schedules" :pid="pid" :manage="canCreate && canUpdate"
+            @lock="locked = $event" @denied="denied = true" />
+        <template v-else>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <h2 class="SectionTitle">{{ t('plan.limits') }}</h2>
+                <UButton variant="link" icon="i-lucide-calendar-days" :to="{ path: '/project/' + pid + '/settings/schedules', query: { from: 'budgets', cashboxId: route.query.cashboxId } }">
+                    {{ t('workspace.schedules') }}
+                </UButton>
             </div>
+            <CategoryLimits :pid="pid" :can-create="canCreate" :can-update="canUpdate"
+                @lock="locked = $event" @denied="denied = true" />
         </template>
-    </UModal>
+    </div>
 </template>

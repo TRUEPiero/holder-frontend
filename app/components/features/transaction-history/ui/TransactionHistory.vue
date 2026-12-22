@@ -187,9 +187,9 @@ onBeforeUnmount(() => { alive = false })
             </div>
         </header>
         <div class="history-filters">
-            <USelect v-model="period" icon="i-lucide-calendar-days" variant="soft" :items="options"
+            <USelect v-model="period" icon="i-lucide-calendar-days" variant="none" :content="{ position: 'popper', sideOffset: 6, align: 'start' }" :items="options"
                 :aria-label="t('activity.period')" />
-            <USelect v-model="tag" icon="i-lucide-tag" variant="soft" :aria-label="t('activity.tag')"
+            <USelect v-model="tag" icon="i-lucide-tag" variant="none" :content="{ position: 'popper', sideOffset: 6, align: 'start' }" :aria-label="t('activity.tag')"
                 :items="[{ value: 0, label: t('activity.tags') }, ...tags]" />
             <UButton v-if="period !== 'anytime' || tag" class="reset" variant="link" icon="i-lucide-x" @click="reset">
                 {{ t('activity.reset') }}

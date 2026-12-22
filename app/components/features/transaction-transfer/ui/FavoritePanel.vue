@@ -151,11 +151,13 @@ function preview() {
         favorite: Object.freeze({ id: row.id, version: row.version })
     })
 }
+const hasTemplates = computed(() => view.value === 'list' && !error.value && !busy.value && items.value.length > 0)
+
 onMounted(() => list())
 </script>
 
 <template>
-    <div class="space-y-4 wrap-anywhere">
+    <div class="wrap-anywhere" :class="hasTemplates ? 'FavoriteList flex flex-col gap-1' : 'space-y-4'">
         <UProgress v-if="busy" />
         <p v-if="error" role="alert" class="text-error">
             {{ t(error) }}
@@ -163,14 +165,18 @@ onMounted(() => list())
             <UButton variant="link" @click="list()">{{ t('summary.refresh') }}</UButton>
         </p>
         <template v-else-if="view === 'list'">
-            <UButton icon="i-lucide-plus" :disabled="busy" @click="edit">{{ t('reuse.new') }}</UButton>
-            <p v-if="!busy && !items.length" class="text-muted">{{ t('reuse.empty') }}</p>
+            <div v-if="!busy && !items.length" class="flex flex-col items-center gap-3 py-3 text-center">
+                <p class="text-sm text-muted">{{ t('reuse.empty') }}</p>
+                <UButton size="sm" icon="i-lucide-plus" @click="edit">{{ t('reuse.new') }}</UButton>
+            </div>
             <UButton v-for="row in items" :key="row.id" variant="ghost" color="neutral" :disabled="busy"
-                class="w-full justify-between flex-wrap text-left" @click="run(() => readFavorite(pid, row.id), show)">
+                class="w-full justify-between flex-wrap text-left my-0 py-2" @click="run(() => readFavorite(pid, row.id), show)">
                 <span>{{ row.title }}<small class="block text-muted">{{ name(row.cashboxId, accounts) }} · {{ t('activity.' + row.type) }}</small></span>
                 <span>{{ row.available ? formatCurrency(row.amount, locale) : t('reuse.unavailable') }}</span>
             </UButton>
             <UButton v-if="cursor" variant="link" :disabled="busy" @click="list(true)">{{ t('budget.more') }}</UButton>
+            <UButton v-if="items.length" variant="ghost" icon="i-lucide-plus" class="w-full justify-start"
+                :disabled="busy" @click="edit">{{ t('reuse.new') }}</UButton>
         </template>
         <UForm v-else-if="view === 'edit'" :state="draft" class="space-y-3" @submit="save">
             <UFormField :label="t('reuse.name')" required>
@@ -193,8 +199,8 @@ onMounted(() => list())
                 <p v-if="draft.tagIds.length" class="mb-1 text-muted">{{ draft.tagIds.map(id => name(id, tags)).join(', ') }}</p>
                 <USelect v-model="draft.tagIds" multiple class="w-full" :items="tags" :disabled="busy || !tags.length" />
             </UFormField>
-            <div class="flex flex-wrap gap-2 justify-end">
-                <UButton variant="ghost" :disabled="busy" @click="card ? show(card) : list()">{{ t('look.cancel') }}</UButton>
+            <div class="flex flex-wrap justify-end gap-2 pt-2">
+                <UButton variant="ghost" color="neutral" :disabled="busy" @click="card ? show(card) : list()">{{ t('look.cancel') }}</UButton>
                 <UButton type="submit" :disabled="!valid || project.categoryLoading" :loading="busy">{{ t('catalog.save') }}</UButton>
             </div>
         </UForm>
@@ -202,27 +208,40 @@ onMounted(() => list())
             <h3 class="font-semibold">{{ card.title }}</h3>
             <template v-if="view === 'delete'">
                 <p>{{ t('reuse.remove') }}</p>
-                <div class="flex flex-wrap justify-end gap-2">
-                    <UButton variant="ghost" :disabled="busy" @click="show(card)">{{ t('look.cancel') }}</UButton>
+                <div class="flex flex-wrap justify-end gap-2 pt-2">
+                    <UButton variant="ghost" color="neutral" :disabled="busy" @click="show(card)">{{ t('look.cancel') }}</UButton>
                     <UButton color="error" :loading="busy" @click="remove(card)">{{ t('reuse.delete') }}</UButton>
                 </div>
             </template>
             <template v-else>
-                <p>{{ name(card.cashboxId, accounts) }} · {{ t('activity.' + card.type) }} · {{ formatCurrency(card.amount, locale) }}</p>
-                <p v-if="card.description">{{ card.description }}</p>
-                <p v-if="card.categoryId">{{ t('catalog.label') }} · {{ name(card.categoryId, categories) }}</p>
-                <p v-if="card.tagIds.length">{{ t('reuse.tags') }} · {{ tagNames(card) }}</p>
+                <div class="space-y-2 text-sm">
+                    <p>{{ name(card.cashboxId, accounts) }} · {{ t('activity.' + card.type) }} · {{ formatCurrency(card.amount, locale) }}</p>
+                    <p v-if="card.description">{{ card.description }}</p>
+                    <p v-if="card.categoryId">{{ t('catalog.label') }} · {{ name(card.categoryId, categories) }}</p>
+                    <p v-if="card.tagIds.length">{{ t('reuse.tags') }} · {{ tagNames(card) }}</p>
+                    <div class="flex flex-wrap gap-x-3 gap-y-1">
+                        <UButton size="sm" variant="link" class="px-0" icon="i-lucide-pencil"
+                            :label="t('reuse.edit')" @click="edit" />
+                        <UButton size="sm" variant="link" class="px-0" color="error" icon="i-lucide-trash-2"
+                            :label="t('reuse.deleteTemplate')" @click="view = 'delete'" />
+                    </div>
+                </div>
                 <UFormField v-if="available" :label="t('reuse.once')" :error="!normalizeAmount(override) ? t('budget.invalid') : undefined">
                     <UInput v-model="override" inputmode="decimal" class="w-full" />
                 </UFormField>
                 <p v-else role="status">{{ t('reuse.unavailable') }}</p>
-                <div class="flex flex-wrap gap-2">
-                    <UButton variant="ghost" @click="list()">{{ t('team.back') }}</UButton>
-                    <UButton variant="soft" @click="edit">{{ t('reuse.edit') }}</UButton>
-                    <UButton variant="ghost" color="error" @click="view = 'delete'">{{ t('reuse.delete') }}</UButton>
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
+                    <UButton variant="ghost" color="neutral" icon="i-lucide-arrow-left" @click="list()">{{ t('team.back') }}</UButton>
                     <UButton v-if="available" :disabled="!normalizeAmount(override)" @click="preview">{{ t('reuse.review') }}</UButton>
                 </div>
             </template>
         </template>
     </div>
 </template>
+
+
+<style>
+body [role=dialog] > [data-slot=body]:has(> .FavoriteList) {
+    padding-block: 4px 12px;
+}
+</style>
