@@ -5,16 +5,18 @@ export type HistoryFilter = { start?: Date, end?: Date, tag?: number, cursor?: s
 export async function getByCashbox(
     cashboxId: number,
     projectId: number,
-    filter?: HistoryFilter
+    filter?: HistoryFilter,
+    signal?: AbortSignal
 ) {
     const {data, error} = await useApi().project({ pid: projectId }).cashbox({ cid: cashboxId }).transaction.get({
+        fetch: { signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(30000)]) : AbortSignal.timeout(30000) },
         query: { paged: true, limit: filter ? 20 : 5, ...filter }
     })
 
     if (error) throw new ApiFailure(error.status, error.value.code)
 
     return { nextCursor: data.nextCursor, data: data.data.map(row => {
-        const amount: unknown = row.amount
+        const amount: unknown = row.amountExact ?? row.amount
         if (row.cashboxId !== cashboxId || typeof amount !== 'string' || !/^\d+(\.\d+)?$/.test(amount)
             || !Number.isFinite(new Date(row.createdAt).getTime())
             || !['active', 'cancelled', 'compensation'].includes(row.cancellationStatus)) throw new ApiFailure(500)

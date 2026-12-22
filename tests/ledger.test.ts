@@ -111,3 +111,30 @@ test('T08 partial read failure only retries GET', async () => {
     expect(store.stale).toEqual([])
     expect(methods).toEqual(['POST', 'GET', 'GET', 'GET'])
 })
+
+test('classification conflict releases only the rejected command and preserves exact payload', async () => {
+    const store = useCashboxStore()
+    const command = { ...intent(), to: 0, categoryId: 3, tag: 'Food' }
+    const writes: unknown[] = []
+    vi.stubGlobal('fetch', async (_url: string, init: RequestInit) => {
+        writes.push(JSON.parse(String(init.body)))
+        return Response.json({ code: 'CLASSIFICATION_CONFLICT' }, { status: 409 })
+    })
+    await expect(executeIntent(store, command)).rejects.toMatchObject({ status: 409 })
+    expect(store.pending).toBeNull()
+    expect(store.outcome).toBe('idle')
+    expect(writes).toEqual([{ type: 'expense', amount: command.amount, description: '',
+        categoryId: 3, tag: { title: 'Food' } }])
+})
+
+test('internal transfers never include a stale category from the external form', async () => {
+    const store = useCashboxStore()
+    const command = { ...intent(), categoryId: 5 }
+    const writes: unknown[] = []
+    vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
+        if (init.method === 'POST') writes.push(JSON.parse(String(init.body)))
+        return Response.json({ data: boxes[url.endsWith('/2') ? 1 : 0] })
+    })
+    await executeIntent(store, command)
+    expect(writes).toEqual([{ to: 2, amount: command.amount, description: '' }])
+})

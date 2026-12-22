@@ -2,7 +2,10 @@
     <div class="ProjectDetail" :class="{ 'show-accounts': showAccounts }">
         <div class="col-span-full flex flex-wrap items-center justify-between gap-2">
             <h1>{{ project.title }}</h1>
-            <Members :key="projectId" :project-id="projectId" />
+            <div class="flex flex-wrap gap-1">
+                <CategoryManager v-if="project.id === projectId" :key="project.generation" />
+                <Members :key="projectId" :project-id="projectId" />
+            </div>
         </div>
         <div class="ProjectTabs">
             <button type="button" :aria-pressed="!showAccounts && !accounts.activeId" @click="overview">
@@ -13,11 +16,12 @@
             </button>
         </div>
         <div class="ProjectPane"><ProjectInfo :project-id="projectId" /></div>
-        <aside class="AccountsPane"><slot :onSelect="onSelect" /></aside>
+        <aside class="AccountsPane"><slot :onSelect="onSelect" :onEmpty="onEmpty" /></aside>
     </div>
 </template>
 
 <script setup lang="ts">
+import { CategoryManager } from '~/components/features/category-manager'
 import { Members } from '~/components/features/membership'
 import ProjectInfo from '../../info/ui/ProjectInfo.vue'
 
@@ -26,6 +30,7 @@ const project = useProjectStore()
 const accounts = useCashboxStore()
 const showAccounts = ref(false)
 
+function onEmpty() { showAccounts.value = true }
 function onSelect() { showAccounts.value = false }
 function overview() {
     showAccounts.value = false

@@ -5,17 +5,27 @@
             
             <div class="ActionBlock">
                 <h1>{{ t('look.projects') }}</h1>
-                <div class="flex flex-wrap gap-2">
+                <div v-if="loaded && !firstProject && !failure" class="flex flex-wrap gap-2">
                     <JoinProject />
                     <CreateProject @created="getTableData" />
                 </div>
             </div>
 
-            <div class="ProjectTable__base">
-                <UTable sticky :key="currentPage" v-if="!failure" :loading="loading"
+            <div v-if="firstProject" class="rounded-2xl bg-default p-6 text-center sm:py-12">
+                <UIcon name="i-lucide-folder-plus" class="size-8 text-primary" />
+                <h2 class="mt-3 text-lg font-semibold">{{ t('guide.firstProject') }}</h2>
+                <p class="mx-auto mt-1 max-w-md text-sm text-muted">{{ t('guide.projectHint') }}</p>
+                <div class="mt-5 flex flex-wrap items-center justify-center gap-2">
+                    <CreateProject @created="openFirstProject" />
+                    <JoinProject />
+                </div>
+            </div>
+            <UProgress v-else-if="!loaded && !failure" />
+            <div v-else-if="!failure" class="ProjectTable__base">
+                <UTable sticky :key="currentPage" :loading="loading"
                     :data="data" 
                     :columns="columns" 
-                    :empty="t('project.table.empty')"
+                    :empty="t('guide.emptyPage')"
                     class="ProjectTable__root"
                 >
                     <template #title-cell="{ row }">
@@ -32,7 +42,7 @@
                     </template>
                 </UTable>
             </div>
-            <div v-if="!failure && pagination.totalPages > 1" class="ProjectTable__pagination">
+            <div v-if="loaded && !failure && pagination.totalPages > 1" class="ProjectTable__pagination">
                 <span v-if="pagination.totalItems" class="ProjectRange">
                     {{ (pagination.currentPage - 1) * limit + 1 }}–{{ (pagination.currentPage - 1) * limit + data.length }}
                     / {{ pagination.totalItems }}
@@ -163,6 +173,13 @@ const columns = computed<TableColumn<Project>[]>(() => [
 const { loading, run, failure } = useRequest();
 const data = ref<Project[]>([]);
 const selected = ref<Project>();
+const loaded = ref(false)
+const firstProject = computed(() => loaded.value && !failure.value && !loading.value &&
+    pagination.value.currentPage === 1 && pagination.value.totalItems === 0 && !data.value.length)
+
+function openFirstProject(id: number) {
+    return navigateTo(localePath('/project/' + id))
+}
 
 function balanceTone(balance: string) {
     if (/^-?0+(\.0+)?$/.test(balance)) return 'zero'
@@ -198,13 +215,22 @@ const getRowItems = (row: TableRow<Project>): DropdownMenuItem[] => {
     return items
 }
 
-const getTableData = async () => {
+async function getTableData(): Promise<void> {
 
-    const result = await run(() => getProjects(currentPage.value, limit));
-    if(!result) return;
+    const userId = user.user?.id
+    const page = currentPage.value ?? 1
+    const result = await run(() => getProjects(page, limit))
+    if (!result || userId !== user.user?.id) return
 
-    data.value = result.data.items;
-    pagination.value = result.data.pagination;
+    const { items, pagination: meta } = result.data
+    if (!items.length && page > 1 && page > meta.totalPages) {
+        currentPage.value = Math.max(1, meta.totalPages)
+        await getTableData()
+        return
+    }
+    data.value = items
+    pagination.value = meta
+    loaded.value = true
 
 }
 

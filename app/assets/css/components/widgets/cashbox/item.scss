@@ -3,7 +3,12 @@
     border: 1px solid var(--line);
     border-radius: var(--inner-radius);
     padding: 12px;
-    &:has([aria-pressed=true]) { border-color: var(--accent); background: var(--tint); }
+    position: relative;
+    .FavoriteToggle { position: absolute; top: 4px; right: 4px; }
+    .FavoriteToggle[aria-pressed=true] { background: var(--tint); }
+    .AccountLink { overflow-wrap: anywhere; }
+    .AccountLink span { padding-right: 40px; min-height: 28px; }
+    &:has(.AccountLink[aria-pressed=true]) { border-color: var(--accent); background: var(--tint); }
     &__actions { display: flex; justify-content: end; gap: 8px; margin-top: 8px; }
     .AccountLink { width: 100%; display: grid; gap: 8px; text-align: left; }
     .AccountLink span { font-weight: 600; }

@@ -1,6 +1,6 @@
 <template>
-    <ProjectDetail v-slot="{ onSelect }" v-if="id" :key="id" :project-id="id">
-        <CashboxList @selected="onSelect" :project-id="id" />
+    <ProjectDetail v-slot="{ onSelect, onEmpty }" v-if="id" :key="id" :project-id="id">
+        <CashboxList @empty="onEmpty" @selected="onSelect" :project-id="id" />
     </ProjectDetail>
     <p v-else role="alert">{{ $t('errors.missing') }}</p>
 </template>

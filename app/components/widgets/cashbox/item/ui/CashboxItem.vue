@@ -3,6 +3,10 @@
         <div class="CashboxItem"
              v-if="cashbox"    
         >
+            <UButton v-if="!edit || !project.canEdit" class="FavoriteToggle" icon="i-lucide-star"
+                :aria-pressed="favorite" :aria-label="$t('guide.favorite') + ' · ' + cashbox.title + ' #' + cashboxId"
+                :title="$t(favorite ? 'guide.unpin' : 'guide.pin')" variant="ghost"
+                :color="favorite ? 'primary' : 'neutral'" @click="toggleFavorite" />
             <button v-if="!edit || !project.canEdit" type="button" class="AccountLink"
                 :aria-pressed="cashboxStore.activeId === cashboxId" @click="cashboxStore.setActive(cashbox); emit('selected')">
                 <span>{{ cashbox.title }}</span>
@@ -40,12 +44,21 @@ import { DeleteCashbox } from '~/components/features/cashbox-delete'
 
 import { useEdit } from '../lib/edit';
 
-const emit = defineEmits<{ selected: [] }>()
+const emit = defineEmits<{ selected: [], favorite: [] }>()
 const props = defineProps<{
     projectId: number
     cashboxId: number
+    favorite: boolean
 }>()
 
+
+async function toggleFavorite(event: MouseEvent) {
+    const button = event.currentTarget
+    emit('favorite')
+    // Moving the keyed card can detach its focused button.
+    await nextTick()
+    if (button instanceof HTMLElement && button.isConnected) button.focus({ preventScroll: event.detail > 0 })
+}
 
 const cashboxStore = useCashboxStore();
 const project = useProjectStore()

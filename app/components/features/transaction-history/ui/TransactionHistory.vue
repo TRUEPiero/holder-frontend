@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import { repeatDraft, type TransferIntent } from '~/components/entities/transaction'
+import { listMembers } from '~/components/entities/membership'
+import HistoryExport from './HistoryExport.vue'
+import { instant } from '~/utils/instant'
 import { cancelTransaction, getByCashbox, getTags, type HistoryFilter } from '~/components/entities/transaction'
 import CalendarField from '~/components/shared/ui/CalendarField.vue'
 import { formatCurrency } from '~/utils/formatCurrency'
@@ -26,7 +30,7 @@ const timeLabel = computed(() => new Intl.DateTimeFormat(locale.value, { timeSty
 const days = computed(() => {
     const groups = new Map<string, Entry[]>()
     for (const row of rows.value) {
-        const label = dateLabel.value.format(new Date(row.createdAt))
+        const label = dateLabel.value.format(instant(row.createdAt))
         const entries = groups.get(label)
         if (entries) entries.push(row)
         else groups.set(label, [row])
@@ -36,12 +40,48 @@ const days = computed(() => {
 const cursor = ref<string>()
 const failure = ref('')
 const loading = ref(false)
+const details = ref<Entry>()
+const emit = defineEmits<{ repeat: [draft: TransferIntent] }>()
+const draft = computed(() => {
+    if (!details.value || !project.canEdit || boxes.pending || project.id !== props.projectId) return
+    return repeatDraft(props.projectId, details.value, boxes.cashboxes, tags.value)
+})
+
+function repeat() {
+    if (!draft.value) return
+    emit('repeat', draft.value)
+    details.value = undefined
+}
+
+function accountName(id: number | null) {
+    if (id === null) return t('look.external')
+    const box = boxes.cashboxes.find(item => item.id === id)
+    return box ? box.title + ' #' + id : t('plan.cashbox') + ' #' + id
+}
+
+const author = ref('')
+const user = useUserStore()
+
+async function inspect(row: Entry) {
+    details.value = row
+    author.value = ''
+    if (user.user?.id === row.authorId) {
+        author.value = user.user.name
+        return
+    }
+    const generation = project.generation
+    // Membership is optional. The history itself always supplies the author ID.
+    const members = await listMembers(props.projectId).catch(() => [])
+    if (alive && generation === project.generation && details.value?.id === row.id) {
+        author.value = members.find(member => member.userId === row.authorId)?.name ?? ''
+    }
+}
 const selected = ref<Entry>()
 watch(() => project.isOwner, owner => { if (!owner) selected.value = undefined })
 const saving = ref(false)
 const cancelError = ref('')
 const keys = new Map<number, string>()
-let filter: HistoryFilter = {}
+const filter = shallowRef<Omit<HistoryFilter, 'cursor'>>({})
 let revision = 0
 let alive = true
 
@@ -51,12 +91,13 @@ async function load(more = false) {
     failure.value = ''
     loading.value = true
     if (!more) {
+        details.value = undefined
         rows.value = []
         cursor.value = undefined
     }
     try {
         const page = await getByCashbox(props.cashboxId, props.projectId, {
-            ...filter, ...(more && cursor.value ? { cursor: cursor.value } : {})
+            ...filter.value, ...(more && cursor.value ? { cursor: cursor.value } : {})
         })
         if (current !== revision || !alive) return
         const seen = new Set(rows.value.map(row => row.id))
@@ -79,7 +120,7 @@ function apply() {
         failure.value = ''
         return
     }
-    filter = { ...bounds, ...(tag.value ? { tag: tag.value } : {}) }
+    filter.value = { ...bounds, ...(tag.value ? { tag: tag.value } : {}) }
     void load()
 }
 
@@ -137,8 +178,13 @@ onBeforeUnmount(() => { alive = false })
     <section class="History">
         <header class="history-head">
             <h3 class="font-semibold">{{ t('activity.title') }}</h3>
-            <UButton icon="i-lucide-refresh-cw" variant="ghost" color="neutral" :aria-label="t('activity.refresh')"
-                :loading="loading" :disabled="invalid" @click="apply" />
+            <div class="flex items-center gap-1">
+                <HistoryExport :pid="projectId" :cid="cashboxId" :filter="filter"
+                    :tag-label="tags.find(item => item.value === tag)?.label"
+                    :disabled="invalid || saving || !!failure || (loading && !rows.length)" />
+                <UButton icon="i-lucide-refresh-cw" variant="ghost" color="neutral" :aria-label="t('activity.refresh')"
+                    :loading="loading" :disabled="invalid" @click="apply" />
+            </div>
         </header>
         <div class="history-filters">
             <USelect v-model="period" icon="i-lucide-calendar-days" variant="soft" :items="options"
@@ -162,10 +208,14 @@ onBeforeUnmount(() => { alive = false })
                     <UIcon :name="row.type === 'income' ? 'i-lucide-arrow-down-left' : 'i-lucide-arrow-up-right'" />
                 </span>
                 <div class="details">
-                    <strong>{{ row.description || row.tag?.title || t('activity.' + row.type) }}</strong>
+                    <UButton variant="link" color="neutral" class="p-0 text-left font-semibold wrap-anywhere"
+                        :aria-label="t('reuse.details') + ' #' + row.id" @click="inspect(row)">
+                        {{ row.description || row.tag?.title || t('activity.' + row.type) }}
+                    </UButton>
                     <div class="metadata">
                         <span v-if="row.description || row.tag?.title" class="kind">{{ t('activity.' + row.type) }}</span>
-                        <time :datetime="new Date(row.createdAt).toISOString()">{{ timeLabel.format(new Date(row.createdAt)) }}</time>
+                        <time :datetime="new Date(instant(row.createdAt)).toISOString()">{{ timeLabel.format(instant(row.createdAt)) }}</time>
+                        <span v-if="row.classification?.category">{{ row.classification.category.title }}</span>
                         <span v-if="row.description && row.tag?.title">{{ row.tag.title }}</span>
                         <span v-if="row.cancellationStatus !== 'active'">#{{ row.id }} · {{ t('activity.' + row.cancellationStatus) }} #{{ row.originalId ?? row.compensationId }}</span>
                     </div>
@@ -182,6 +232,34 @@ onBeforeUnmount(() => { alive = false })
         <p v-if="failure" role="alert">{{ t(failure) }}</p>
         <p v-else-if="!rows.length && !loading && !invalid" class="py-4 text-sm text-muted">{{ t('activity.empty') }}</p>
         <UButton v-if="cursor" variant="link" :loading="loading" @click="load(true)">{{ t('activity.more') }}</UButton>
+        <UModal :open="!!details" :title="t('reuse.details') + ' #' + details?.id" @update:open="details = undefined">
+            <template #body>
+                <div v-if="details" class="space-y-3 wrap-anywhere">
+                    <p class="text-xl font-bold">
+                        {{ details.type === 'income' ? '+' : '−' }}
+                        {{ /\.\d{3}/.test(details.amount) ? details.amount + ' RUB' : formatCurrency(details.amount, locale) }}
+                    </p>
+                    <p class="text-sm text-muted">{{ dateLabel.format(instant(details.createdAt)) }} · {{ timeLabel.format(instant(details.createdAt)) }} · {{ zone }}</p>
+                    <template v-if="details.operationKind && details.operationKind !== 'unknown'">
+                        <p>{{ t('look.from') }} · {{ accountName(details.sourceCashboxId) }}</p>
+                        <p>{{ t('look.to') }} · {{ accountName(details.destinationCashboxId) }}</p>
+                    </template>
+                    <p v-else>{{ t('plan.cashbox') }} · {{ boxes.active?.title }} #{{ details.cashboxId }}</p>
+                    <p>{{ t('reuse.author') }} · {{ author }} #{{ details.authorId }}</p>
+                    <p v-if="details.description">{{ details.description }}</p>
+                    <p v-if="details.classification?.category">{{ t('catalog.label') }} · {{ details.classification.category.title }}</p>
+                    <p v-if="details.classification?.tags.length || details.tag">
+                        {{ t('transaction.transfer.form.tag') }} · {{ details.classification?.tags.map(tag => tag.title).join(', ') || details.tag?.title }}
+                    </p>
+                    <UBadge variant="soft">{{ t(details.cancellationStatus === 'active' ? 'reuse.active' : 'activity.' + details.cancellationStatus) }}
+                        <span v-if="details.originalId || details.compensationId"> #{{ details.originalId ?? details.compensationId }}</span>
+                    </UBadge>
+                    <div v-if="draft">
+                        <UButton icon="i-lucide-repeat" @click="repeat">{{ t('repeatOperation') }}</UButton>
+                    </div>
+                </div>
+            </template>
+        </UModal>
         <UModal v-if="project.isOwner" :open="!!selected" :title="t('activity.undo')" :dismissible="!saving" :close="!saving" @update:open="selected = undefined">
             <template #body>
                 <p v-if="selected">#{{ selected.id }} · {{ formatCurrency(selected.amount, locale) }}</p>

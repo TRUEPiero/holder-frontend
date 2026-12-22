@@ -35,7 +35,7 @@ const { t } = useI18n();
 const { isOpen, openModal, closeModal } = useModal();
 const { schema, state, resetForm } = useForm();
 
-const emits = defineEmits(['created'])
+const emits = defineEmits<{ created: [id: number] }>()
 
 const { loading, run } = useRequest();
 const submit = async () => {
@@ -47,6 +47,6 @@ const submit = async () => {
     closeModal();
     resetForm();
 
-    emits('created')
+    emits('created', res.data.id)
 }
 </script>

@@ -1,7 +1,5 @@
 .CashboxList {
     border-radius: var(--panel-radius);
     &__body { padding: var(--panel-spacing); }
-    .ActionBlock { flex-direction: column; margin-block: 16px; }
-    .SearchInput { width: 100%; }
     .CashboxesBlock { display: grid; gap: 12px; }
 }

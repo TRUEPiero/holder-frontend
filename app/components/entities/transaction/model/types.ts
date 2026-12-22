@@ -6,6 +6,8 @@ type TransactionTag = Partial<{
 }>
 
 type ExternalParams = {
+    tagIds?: number[],
+    categoryId?: number,
     type: TransferType,
     amount: string,
     description?: string,
@@ -33,5 +35,10 @@ export type TransferIntent = Readonly<{
     description: string
     tag?: string
     key: string
+    categoryId?: number
+    categoryTitle?: string
+    favorite?: Readonly<{ id: number, version: number }>
+    repeatOf?: number
+    tagIds?: number[]
     started: number
 }>

@@ -14,25 +14,32 @@
                         <strong><span class="sr-only">{{ $t('look.current') }} </span>{{ formatCurrency(cashbox.balance, $i18n.locale) }}</strong>
                         <p v-if="cashboxStore.stale.includes(cashbox.id)">{{ $t('ledger.stale') }}</p>
                     </div>
-                    <Transfer v-if="projectStore.canEdit" :key="cashbox.id" :project-id="projectId" :cashbox-id="cashbox.id" />
+                    <Transfer ref="transfer" v-if="projectStore.canEdit" @posted="showFavoriteAccount" :key="cashbox.id" :project-id="projectId" :cashbox-id="cashbox.id" />
                 </div>
 
                 <CashboxBudgetPanel v-if="projectData?.id === projectId && projectStore.id === projectId"
                     :key="projectStore.generation + '-' + cashbox.id"
                     :project-id="projectId" :cashbox-id="cashbox.id" />
-                <TransactionHistory v-if="projectStore.id === projectId" :key="'history-' + projectStore.generation + '-' + cashbox.id"
+                <TransactionHistory @repeat="transfer?.openRepeat($event)" v-if="projectStore.id === projectId" :key="'history-' + projectStore.generation + '-' + cashbox.id"
                     :project-id="projectId" :cashbox-id="cashbox.id" />
             </div>
             <div v-else-if="projectData && projectStore.id === projectId && !failure" class="ProjectInfo__main">
-                <ProjectSummary :key="projectStore.generation" :project-id="projectId" />
+                <ProjectSummary :key="projectStore.generation" :project-id="projectId">
+                    <template #actions>
+                        <PersonalAlerts :pid="projectId" />
+                        <BudgetPlanning :pid="projectId" />
+                    </template>
+                </ProjectSummary>
             </div>
         </div>
     </div>
 </template>
 
 <script setup lang="ts">
+import { PersonalAlerts } from '~/components/features/personal-alerts'
 import { TransactionHistory } from '~/components/features/transaction-history'
 import Loader from '~/components/shared/ui/loader/index.vue';
+import BudgetPlanning from './BudgetPlanning.vue'
 import ProjectSummary from './ProjectSummary.vue'
 import CashboxBudgetPanel from './CashboxBudgetPanel.vue'
 
@@ -46,6 +53,7 @@ const props = defineProps<{
     projectId: number
 }>()
 
+const transfer = ref<InstanceType<typeof Transfer>>()
 const projectStore = useProjectStore();
 const user = useUserStore()
 const cashboxStore = useCashboxStore();
@@ -54,6 +62,11 @@ const projectData = ref<Project>();
 const { loading, run, failure } = useRequest();
 
 const cashbox = computed(() => cashboxStore.active)
+
+function showFavoriteAccount(id: number) {
+    const target = cashboxStore.cashboxes.find(box => box.id === id)
+    if (target && target.id !== cashboxStore.activeId) cashboxStore.setActive(target)
+}
 
 const getProject = async () => {
 

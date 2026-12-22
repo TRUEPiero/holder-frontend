@@ -1,3 +1,4 @@
+import { useAccountPreferences } from './accountPreferences'
 import { defineStore } from 'pinia'
 import { useProjectStore } from './project'
 import { type UserState, type User } from '~/components/entities/user'
@@ -11,13 +12,17 @@ export const useUserStore = defineStore('user', {
 
     actions: {
         authorize(data: User) {
-            if (this.user?.id !== data.id) useProjectStore().enter(null)
+            if (this.user?.id !== data.id) {
+                useAccountPreferences().$reset()
+                useProjectStore().enter(null)
+            }
             const { id, name, email, status, avatar } = data
             this.user = { id, name, email, status, avatar }
             this.authorized = true
         },
 
         unauthorize() {
+            useAccountPreferences().$reset()
             useProjectStore().enter(null)
             this.$reset()
         },

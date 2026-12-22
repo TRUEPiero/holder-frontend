@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import ExpenseDetails from './ExpenseDetails.vue'
+import type { ExpenseGroup } from '~/components/entities/project'
+import { instant } from '~/utils/instant'
 import SummaryDate from '~/components/shared/ui/CalendarField.vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { getProjectSummary, type ProjectSummaryData } from '~/components/entities/project'
@@ -19,6 +22,8 @@ const selectedAccounts = computed({
         draft.value.ids = store.cashboxes.filter(box => selected.has(String(box.id))).map(box => box.id)
     }
 })
+const detail = ref<ExpenseGroup>()
+const snapshot = ref<ExpenseGroup['period']>()
 const applied = ref<Filters>()
 const result = ref<ProjectSummaryData>()
 const { run, loading, failure } = useRequest()
@@ -35,14 +40,14 @@ function money(value: string) {
 }
 
 function dateTime(value: string | Date) {
-    return new Date(value).toLocaleString(locale.value, {
+    return new Date(instant(value)).toLocaleString(locale.value, {
         timeZone: zone, dateStyle: 'medium', timeStyle: 'short'
     })
 }
 
 function period(start: string | Date, end: string | Date) {
     const format = new Intl.DateTimeFormat(locale.value, { timeZone: zone, dateStyle: 'medium' })
-    return format.formatRange(new Date(start), new Date(end))
+    return format.formatRange(instant(start), instant(end))
 }
 
 async function load(filters: Filters, force = false) {
@@ -53,6 +58,8 @@ async function load(filters: Filters, force = false) {
         && previous.all === filters.all && previous.ids.join() === (query.cashboxIds ?? '')
         && (loading.value || (!force && result.value))) return
     applied.value = { ...filters, ids: query.cashboxIds?.split(',').map(Number) ?? [] }
+    detail.value = undefined
+    snapshot.value = query
     const version = ++revision
     result.value = undefined
     const data = await run(() => getProjectSummary(props.projectId, { ...query, includeClassification: 'true' }))
@@ -78,9 +85,12 @@ onMounted(() => load(draft.value))
     <section class="summary" aria-labelledby="summary-heading">
         <div class="row">
             <h2 id="summary-heading">{{ t('summary.title') }}</h2>
-            <UButton v-if="result && applied && !loading && !failure" icon="i-lucide-refresh-cw"
-                variant="ghost" :aria-label="t('summary.refresh')" :title="t('summary.refresh')"
-                @click="load(applied, true)" />
+            <div class="flex items-center gap-1">
+                <slot name="actions" />
+                <UButton v-if="result && applied && !loading && !failure" icon="i-lucide-refresh-cw"
+                    variant="ghost" :aria-label="t('summary.refresh')" :title="t('summary.refresh')"
+                    @click="load(applied, true)" />
+            </div>
         </div>
         <details class="Filters">
             <summary><UIcon name="i-lucide-sliders-horizontal" /> {{ t('look.filters') }}
@@ -147,12 +157,18 @@ onMounted(() => load(draft.value))
             <h3>{{ t('summary.tags') }}</h3>
             <p v-if="!bars.length">{{ t('summary.noTags') }}</p>
             <div v-for="(group, index) in result.expensesByTag" :key="group.tagId ?? 'none'">
-                <div class="row"><span>{{ group.title ?? t('summary.untagged') }}</span><b>{{ money(group.amount) }}</b></div>
+                <button v-if="snapshot" type="button" class="row w-full text-left hover:text-primary focus-visible:outline-primary"
+                    @click="detail = { pid: projectId, period: snapshot, tagId: group.tagId, title: group.title ?? t('summary.untagged'), amount: group.amount }">
+                    <span>{{ group.title ?? t('summary.untagged') }}</span>
+                    <b>{{ money(group.amount) }} <UIcon name="i-lucide-chevron-right" class="align-middle" /></b>
+                </button>
                 <div class="track" aria-hidden="true">
                     <div :style="{ width: bars[index] + '%' }" :class="{ negative: group.amount.startsWith('-') }" />
                 </div>
             </div>
         </template>
+        <ExpenseDetails v-if="detail && result && applied" :group="detail" @close="detail = undefined"
+            @refresh="load(applied, true)" />
     </section>
 </template>
 

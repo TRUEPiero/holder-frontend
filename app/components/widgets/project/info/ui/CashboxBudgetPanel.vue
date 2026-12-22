@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { PersonalAlerts } from '~/components/features/personal-alerts'
 import { CreateBudget } from '~/components/features/budget-create'
 import { failureKey } from '~/composables/request'
 import { formatCurrency } from '~/utils/formatCurrency'
@@ -73,6 +74,7 @@ function toggle() {
                 <small v-else-if="insights === null" role="status">{{ t('budget.insightsUnavailable') }}</small>
             </div>
             <div class="BudgetActions">
+                <PersonalAlerts :pid="projectId" :cid="cashboxId" />
                 <CreateBudget v-if="project.canEdit" :is-current="isCurrent" :project-id="projectId" :cashbox-id="cashboxId" @reconcile="reconcile" />
                 <button type="button" class="HistoryToggle" :aria-expanded="expanded" @click="toggle">
                     {{ t('budget.history') }}

@@ -1,3 +1,5 @@
+import { expenses } from '../app/components/entities/project/api/expenses'
+import { instant } from '../app/utils/instant'
 import { flushPromises, mount } from '@vue/test-utils'
 import { reactive, ref } from 'vue'
 import { expect, test, vi } from 'vitest'
@@ -37,6 +39,20 @@ function client(fetcher: typeof fetch) {
     const $holder = createClient('https://api.example.invalid', vi.fn())
     vi.stubGlobal('useNuxtApp', () => ({ $holder }))
 }
+
+test('expense drilldown preserves scope, counts compensations once and rejects drift', async () => {
+    const group = { pid: 1, tagId: null, title: '', period: query, amount: '9007199254740993.01' }
+    const row = { id: 2, cashboxId: 7, createdAt: query.end, operationKind: 'expense', signedExpense: '9007199254740993.12' }
+    const first = { tagId: null, count: 2, total: group.amount, data: [row], nextCursor: 'next' }
+    const last = { ...first, nextCursor: null, data: [{ ...row, id: 1, operationKind: 'compensation', signedExpense: '-0.11' }] }
+    const fetcher = vi.fn(async (url: string) => Response.json(url.includes('cursor=next') ? last : first))
+    client(fetcher)
+    const page = await expenses(group)
+    expect((await expenses(group, page)).data).toHaveLength(2)
+    expect(Object.fromEntries(new URL(fetcher.mock.calls[0]![0]).searchParams)).toEqual({ ...query, tag: 'none', limit: '50' })
+    last.total = '0'
+    await expect(expenses(group, page)).rejects.toMatchObject({ status: 409 })
+})
 
 test('Eden preserves milliseconds, rejects invalid DTOs and sends no pagination', async () => {
     let patch: Record<string, unknown> = {}
@@ -182,4 +198,11 @@ test('latest filters win and removing a selected account clears the snapshot', a
     expect(wrapper.text()).not.toContain('123.00')
     expect(fetcher).toHaveBeenCalledTimes(2)
     wrapper.unmount()
+})
+
+test('summary and history render the same instant for Eden dates and ISO offsets', () => {
+    const text = '2026-12-21T12:30:00.123+05:00'
+    const expected = Date.UTC(2026, 11, 21, 7, 30, 0, 123)
+    expect(instant(text)).toBe(expected)
+    expect(instant(new Date(text))).toBe(expected)
 })
