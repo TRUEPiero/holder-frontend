@@ -11,6 +11,32 @@
 - Если неоднозначность меняет бизнес-правило, публичный контракт или сохранность данных, уточни её до реализации. Обычные локальные решения принимай самостоятельно.
 - Исправляй причину проблемы минимальным связным изменением. Избегай попутного редизайна, массового форматирования, новых архитектурных слоёв и обновлений зависимостей без необходимости.
 
+## SpannerCG
+
+- При вопросах о коде и перед изменением поведения приложения сначала вызывай MCP-инструмент `spannercg_explore` без отдельной просьбы пользователя. Для фронтенда явно передавай `repo: "holder-frontend"`, иначе сервер может выбрать другой проект.
+- В `query` укажи маршрут, компонент или имя функции. Проследи действие пользователя от `app/pages/` и `app/components/` через `app/composables/` и `app/stores/` до вызова Eden. Найди потребителей и тесты в `tests/`.
+- Для проверки контракта API выполни отдельный запрос с `repo: "holder-backend"` по HTTP-методу и пути. Сопоставь обработчик, схему ответа и ошибки с тем, как их обрабатывает интерфейс.
+- Сверяй выводы с текущим кодом. Если MCP недоступен или граф неполный, используй `rg`. Учитывай автоимпорты Nuxt, файловую маршрутизацию, события Vue и обращения из шаблонов. Пустая выдача не доказывает, что код не используется.
+- После изменения индексируемого кода пересобери SCIP и обнови индекс из корня `holder-frontend`. Для чтения и правок документации синхронизация не нужна. SCIP покрывает TypeScript, включая тесты. Адаптер `.spannercg/vue.cjs` добавляет связи Vue из скриптов и шаблонов через Volar. Файлы без сопоставленных ссылок остаются на синтаксическом анализе. Проверяй выводы по исходникам.
+- Если инструменты отсутствуют, установи их отдельно от проекта через `npm.cmd install --prefix "$env:LOCALAPPDATA\holder-scip" --ignore-scripts --no-audit --no-fund @sourcegraph/scip-typescript@0.6.2 node-win-x64@22.24.0`.
+- Выполни команды в PowerShell. Если какой-либо этап завершился ошибкой, сообщи об этом и сохрани прежнее покрытие. Не запускай обычный `sync` без SCIP.
+
+```powershell
+$toolsDir = "$env:LOCALAPPDATA\holder-scip\node_modules"
+$node = "$toolsDir\node-win-x64\bin\node.exe"
+bun run postinstall
+if ($LASTEXITCODE) { throw 'Nuxt prepare failed' }
+bun run api:types
+if ($LASTEXITCODE) { throw 'API types failed' }
+Set-Content -Encoding ascii .spannercg/tsconfig.json '{"extends":"../tsconfig.json","include":["../.nuxt/nuxt.d.ts","../app/**/*.ts","../i18n/**/*.ts","../tests/**/*.ts","../*.ts"]}' -ErrorAction Stop
+& $node "$toolsDir\@sourcegraph\scip-typescript\dist\src\main.js" index --output .spannercg/index.scip .spannercg/tsconfig.json
+if ($LASTEXITCODE) { throw 'SCIP indexing failed' }
+wsl.exe -d Ubuntu --cd /mnt/c/web-sftp/holder-frontend -- bash -ic 'node --max-old-space-size=2700 .spannercg/vue.cjs /mnt/c/Users/iRidi0827/AppData/Local/holder-scip/node_modules'
+if ($LASTEXITCODE) { throw 'Vue SCIP failed' }
+wsl.exe -d Ubuntu --cd /mnt/c/web-sftp/holder-frontend -- bash -ic 'spannercg sync --scip .spannercg/vue.scip'
+if ($LASTEXITCODE) { throw 'SpannerCG sync failed' }
+```
+
 ## Архитектура
 
 Проект использует Nuxt 4, Vue 3, TypeScript, Pinia, Nuxt UI, Tailwind CSS, SCSS, Nuxt i18n, Zod и Eden. Для Nitro настроен пресет Bun.
