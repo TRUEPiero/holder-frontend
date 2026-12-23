@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { ask, simulate, intents, useAssistantRequest, type CategoryOption, type Question } from '~/components/entities/assistant'
+import { ask, simulate, intents, growthReport, useAssistantRequest, type CategoryOption, type Question } from '~/components/entities/assistant'
+import GrowthAnswer from './GrowthAnswer.vue'
 import Facts from './Facts.vue'
 
 const props = defineProps<{ pid: number, categories: CategoryOption[] }>()
@@ -20,6 +21,11 @@ const count = ref(1)
 const cost = ref('')
 const excluded = ref<number[]>([])
 const answer = shallowRef<Awaited<ReturnType<typeof ask>>>()
+const growth = computed(() => {
+    const result = answer.value
+    if (result?.status !== 'answer' || result.template !== 'growth') return
+    return growthReport.safeParse(result.parameters).data
+})
 const calculation = shallowRef<Awaited<ReturnType<typeof simulate>>>()
 const language = () => locale.value === 'ru' ? 'ru' as const : 'en' as const
 const labels = (keys: string[]) => keys.map(value => ({ value, label: t('ai.' + value) }))
@@ -130,7 +136,8 @@ async function submit(choice?: number) {
             <p v-if="answer.choices?.length">{{ t('ai.askPeriod') }}</p>
             <UButton v-for="item in answer.choices" :key="item.id" variant="soft" @click="submit(item.id)">{{ item.path }} #{{ item.id }}</UButton>
             <UButton v-if="answer.choices" variant="ghost" @click="text = ''; clear()">{{ t('ai.cancel') }}</UButton>
-            <Facts v-if="answer.parameters" :value="answer.parameters" />
+            <GrowthAnswer v-if="growth" :report="growth" />
+            <Facts v-else-if="answer.parameters" :value="answer.parameters" />
             <Facts v-if="answer.current" :value="answer.current" />
         </div>
         <div v-if="calculation" class="rounded-xl bg-muted p-4">

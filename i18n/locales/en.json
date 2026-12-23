@@ -221,6 +221,13 @@
         "categoryTitle": "Category",
         "baseline": "Baseline",
         "delta": "Change",
+        "growthRuleHint": "Once published, these thresholds also apply to the answer about spending growth this month.",
+        "growthThresholdHint": "Growth is flagged when both the percentage and the ruble thresholds are met. The amount of the change is shown either way.",
+        "growthComparison": "Compared with the same days of the previous three months. Flags follow the project thresholds.",
+        "growthShort": "Periods are aligned to the shortest month.",
+        "growthAverage": "Average spending",
+        "growthDetails": "Calculation details",
+        "growthOther": "Change across remaining categories",
         "growthPercent": "Growth, %",
         "frequencyPercent": "Frequency change, %",
         "averageCheck": "Average purchase",
@@ -757,6 +764,7 @@
         "stale": "Balance out of date. Refresh"
     },
     "errors": {
+        "credentials": "Incorrect email or password.",
         "network": "Connection lost. Check the result before retrying.",
         "session": "Check your credentials or sign in again.",
         "forbidden": "Insufficient permissions.",

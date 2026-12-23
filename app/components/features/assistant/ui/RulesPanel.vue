@@ -211,6 +211,10 @@ onMounted(load)
                     <h3 class="font-semibold">{{ t('ai.ruleParameters') }}</h3>
                     <USelect v-model="code" class="w-full sm:w-80" :aria-label="t('ai.topic')" :items="Object.keys(catalog.catalog).map(value => ({ value, label: label(value) }))" />
                 </div>
+                <p v-if="['A01', 'A02', 'A03', 'A08'].includes(code)" class="max-w-3xl text-sm text-muted">
+                    {{ t('ai.growthRuleHint') }}
+                    <span v-if="code === 'A01'">{{ t('ai.growthThresholdHint') }}</span>
+                </p>
                 <div v-for="(limits,name) in catalog.catalog[code]" :key="name" class="RuleParameter">
                     <div>{{ label(name) }}<small v-if="payload" class="block text-muted">{{ limits.min }} – {{ limits.max }} · {{ t('ai.step') }} {{ limits.step }}</small></div>
                     <template v-if="payload">

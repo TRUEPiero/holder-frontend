@@ -83,7 +83,7 @@ export function createClient(host: string, expire: () => void, scope = () => 0) 
 
             // A late 401 from the previous token must not rotate the new cookie again.
             if (revision === refreshed) {
-                pending ??= request(base + '/auth/refresh', { method: 'POST' })
+                pending ??= request(base + '/auth/refresh', { method: 'POST', signal: AbortSignal.timeout(15000) })
                     .finally(() => { if (session === generation) pending = undefined })
                 const result = await pending
                 if (session !== generation) throw new ApiFailure(0, 'STALE')

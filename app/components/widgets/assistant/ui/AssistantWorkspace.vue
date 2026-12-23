@@ -15,6 +15,7 @@ const managing = ref(false)
 const unauthorized = ref(false)
 const locked = ref(false)
 const access = useAssistantRequest()
+const ruleAccess = useAssistantRequest()
 const section = ref('overview')
 const selected = ref('')
 const saved = ref(false)
@@ -81,6 +82,7 @@ function update(value: Settings) {
 
 async function check() {
     access.error.value = ''
+    ruleAccess.error.value = ''
     stop()
     const version = generation
     locked.value = true
@@ -112,22 +114,52 @@ async function check() {
     void project.loadCategories()
     if (!props.mode && section.value === 'overview' && data.preferences.enabled) void loadOverview()
 }
+const denied = (status: number) => [401, 403, 404].includes(status)
+
+// Rule management and financial data have independent permissions.
+async function revalidateRules() {
+    const scope = project.generation
+    const version = generation
+    const [preferences, versions] = await Promise.all([
+        access.run(() => getSettings(props.pid)),
+        ruleAccess.run(() => ruleApi(props.pid).versions())
+    ])
+    if (scope !== project.generation || project.id !== props.pid || version !== generation) return
+    const hadFinancialAccess = !!settings.value
+    if (preferences) settings.value = preferences
+    else if (denied(access.status.value)) settings.value = undefined
+    if (versions) managing.value = true
+    else if (denied(ruleAccess.status.value)) managing.value = false
+    if (!hadFinancialAccess && preferences) void project.loadCategories()
+    // A user with just one permission can still use the corresponding controls.
+    if (settings.value || managing.value) {
+        if (denied(access.status.value)) access.error.value = ''
+        if (denied(ruleAccess.status.value)) ruleAccess.error.value = ''
+    }
+}
+
 // Access checks must not cancel an in-flight analysis or replace a mounted form.
 async function revalidate() {
-    if (props.mode || locked.value || access.busy.value) return
+    if (locked.value || access.busy.value || ruleAccess.busy.value) return
+    if (props.mode === 'rules' && !unauthorized.value) return revalidateRules()
     if (!settings.value) return check()
     const scope = project.generation
+    const previous = settings.value
     const next = await access.run(() => getSettings(props.pid))
-    if (scope !== project.generation || project.id !== props.pid) return
+    if (scope !== project.generation || project.id !== props.pid || locked.value) return
     if (!next) {
-        if ([401, 403, 404].includes(access.status.value)) {
+        if (denied(access.status.value)) {
             stop()
             unauthorized.value = true
             settings.value = overview.value = undefined
         }
         return
     }
-    const previous = settings.value
+    if (settings.value !== previous) return
+    if (props.mode === 'preferences') {
+        settings.value = next
+        return
+    }
     if (previous?.enabled === next.enabled && previous.revision === next.revision &&
         previous.effectiveSettings.revision === next.effectiveSettings.revision) return
     stop()
@@ -141,28 +173,14 @@ async function revalidate() {
 }
 watch(() => project.focusRevision, revalidate)
 
-function blur() {
-    locked.value = true
-    stop()
-}
-onMounted(() => {
-    void check()
-    if (props.mode) {
-        window.addEventListener('focus', check)
-        window.addEventListener('blur', blur)
-    }
-})
-onBeforeUnmount(() => {
-    stop()
-    window.removeEventListener('focus', check)
-    window.removeEventListener('blur', blur)
-})
+onMounted(check)
+onBeforeUnmount(stop)
 </script>
 
 <template>
     <div class="space-y-4 wrap-anywhere">
-        <p v-if="access.error.value" role="alert">
-            {{ t(access.error.value) }}
+        <p v-if="access.error.value || ruleAccess.error.value" role="alert">
+            {{ t(access.error.value || ruleAccess.error.value) }}
             <UButton variant="link" @click="revalidate">{{ t('ai.retry') }}</UButton>
         </p>
         <p v-if="busy || locked" role="status">{{ t('ai.loading') }}</p>
@@ -176,7 +194,8 @@ onBeforeUnmount(() => {
             </nav>
             <section class="space-y-4" :class="{ 'AssistantPanel rounded-2xl bg-default p-4 sm:p-6': !mode }">
                 <p v-if="saved" role="status">{{ t('ai.saved') }}</p>
-                <RulesPanel v-if="mode === 'rules'" :pid="pid" :categories="categories" :manager="managing"
+                <RulesPanel v-if="mode === 'rules'" :key="String(managing) + ':' + !!settings"
+                    :pid="pid" :categories="categories" :manager="managing"
                     :financial="!!settings" :zone="zone" @published="check" />
                 <template v-else-if="settings">
                     <ProjectPreferences v-if="mode === 'preferences'" :key="settings.revision + ':' + settings.capabilities.telegram"

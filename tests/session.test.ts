@@ -1,8 +1,26 @@
 import { expect, test, vi } from 'vitest'
-import { createClient } from '../app/composables/api'
+import { ApiFailure, createClient } from '../app/composables/api'
+import { failureKey } from '../app/composables/request'
+import { AuthByEmail } from '../app/components/entities/user/api/Login'
 
 const origin = 'https://api.example.invalid'
 const denied = () => Response.json({ code: 'UNAUTHORIZED' }, { status: 401 })
+
+test.each(['USER_NOT_FOUND', 'PASSWORD_NOT_VALID', 'NOT_FOUND'])('login handles %s without disclosing accounts', async code => {
+    const { api } = createClient(origin, vi.fn())
+    vi.stubGlobal('useApi', () => api)
+    vi.stubGlobal('ApiFailure', ApiFailure)
+    vi.stubGlobal('fetch', async (_url: string, init: RequestInit) => {
+        expect(init.signal).toBeTruthy()
+        return Response.json({ code }, { status: 404 })
+    })
+    try {
+        const key = await AuthByEmail('test@example.invalid', 'synthetic').catch(failureKey)
+        expect(key).toBe(code === 'NOT_FOUND' ? 'errors.missing' : 'errors.credentials')
+    } finally {
+        vi.unstubAllGlobals()
+    }
+})
 
 test('T07 port-only local configuration uses localhost for both requests', async () => {
     const calls: string[] = []

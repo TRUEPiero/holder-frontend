@@ -3,6 +3,7 @@ import { ApiFailure } from './api'
 
 export function failureKey(error: unknown) {
     if (!(error instanceof ApiFailure)) return 'errors.service'
+    if (error.code === 'INVALID_CREDENTIALS') return 'errors.credentials'
     switch (error.status) {
         case 0: return 'errors.network'
         case 401: return 'errors.session'

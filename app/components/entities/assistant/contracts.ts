@@ -49,7 +49,21 @@ export const card = z.object({
 })
 export type Card = z.infer<typeof card>
 export type Feedback = { action: 'view' | 'accept' | 'hide' | 'snooze', version: number, days?: number, variant?: number }
+const decimal = z.string().regex(/^-?\d+(?:\.\d+)?$/)
+export const growthReport = z.object({
+    truncated: z.boolean(),
+    windows: z.array(z.object({ from: timestamp, to: timestamp, zone: z.string() })).length(4),
+    top: z.array(z.looseObject({
+        categoryId: z.number().nullable(), categoryTitle: z.string().optional(),
+        expense: decimal, baseline: decimal, delta: decimal, growthPercent: decimal.nullable(),
+        codes: z.array(z.string())
+    })).min(1),
+    other: decimal
+})
+export type GrowthReport = z.infer<typeof growthReport>
+
 export const answer = z.object({
+    template: z.string().optional(),
     status: z.enum(['answer','unsupported','clarify','insufficient_history']),
     choices: z.array(z.object({ id: z.number(), path: z.string() })).optional(),
     parameters: z.unknown().optional(), current: z.unknown().optional(), reason: z.string().optional(), examples: z.array(z.string()).optional()

@@ -8,7 +8,9 @@ vi.mock('~/components/features/assistant', () => ({
     Questions: { template: '<textarea />' },
     CardFeed: { template: '<section><input /><div role="dialog" /></section>' },
     WeeklyReport: { template: '<section />' },
-    ProjectPreferences: {}, RulesPanel: {}, Facts: {}
+    ProjectPreferences: { props: ['value'], template: '<input />' },
+    RulesPanel: { props: ['manager'], template: '<section><input v-if="manager" /></section>' },
+    Facts: {}
 }))
 
 const settings = {
@@ -19,6 +21,53 @@ const settings = {
     capabilities: { telegram: false }
 }
 const ok = () => Response.json({ data: settings })
+
+test.each(['rules', 'preferences'] as const)('settings keep edits through blur and temporary errors in %s', async mode => {
+    const project = reactive({ id: 7, generation: 1, focusRevision: 0, categoryTree: [], loadCategories: vi.fn() })
+    let status = 200
+    const fetcher = vi.fn(async (url: string) => {
+        const versions = url.endsWith('/versions')
+        if (status !== 200 && (mode === 'preferences' || versions)) return Response.json({}, { status })
+        return versions ? Response.json({ data: [], nextCursor: null }) : ok()
+    })
+    const client = createClient('3000', vi.fn())
+    for (const [key, value] of Object.entries({
+        computed, onBeforeUnmount, onMounted, provide, ref, shallowRef, watch, fetch: fetcher,
+        useProjectStore: () => project, useNuxtApp: () => ({ $holder: client }),
+        useI18n: () => ({ t: (key: string) => key, locale: ref('ru') })
+    })) vi.stubGlobal(key, value)
+    const wrapper = mount(AssistantWorkspace, { props: { pid: 7, mode }, global: {
+        stubs: { UButton: { template: '<button><slot /></button>' } }
+    } })
+    try {
+        await flushPromises()
+        const field = wrapper.get('input')
+        await field.setValue('draft')
+        fetcher.mockClear()
+        window.dispatchEvent(new Event('blur'))
+        await flushPromises()
+        expect(wrapper.text()).not.toContain('ai.loading')
+        expect(wrapper.find('[style*="display: none"]').exists()).toBe(false)
+        expect(fetcher).not.toHaveBeenCalled()
+        window.dispatchEvent(new Event('focus'))
+        project.focusRevision++
+        await flushPromises()
+        expect(fetcher).toHaveBeenCalledTimes(mode === 'rules' ? 2 : 1)
+        expect(wrapper.get('input').element).toBe(field.element)
+        status = 503
+        project.focusRevision++
+        await flushPromises()
+        expect(wrapper.get('input').element.value).toBe('draft')
+        expect(wrapper.get('[role=alert]').text()).toContain('errors.service')
+        status = 403
+        await wrapper.get('[role=alert] button').trigger('click')
+        await flushPromises()
+        expect(wrapper.find('input').exists()).toBe(false)
+    } finally {
+        wrapper.unmount()
+        vi.unstubAllGlobals()
+    }
+})
 
 test.each([403, 404, 'disabled'])('background access check preserves the section until %s', async reason => {
     const project = reactive({ id: 7, generation: 1, focusRevision: 0, categoryTree: [], loadCategories: vi.fn() })
