@@ -2,7 +2,7 @@ import { expenses } from '../app/components/entities/project/api/expenses'
 import { instant } from '../app/utils/instant'
 import { flushPromises, mount } from '@vue/test-utils'
 import { reactive, ref } from 'vue'
-import { expect, test, vi } from 'vitest'
+import { afterEach, expect, test, vi } from 'vitest'
 import { createClient } from '../app/composables/api'
 import { getProjectSummary, type ProjectSummaryData } from '../app/components/entities/project/api/getSummary'
 import { summaryQuery, widths } from '../app/components/widgets/project/info/lib/summary'
@@ -84,7 +84,15 @@ test.each([true, false])('summary respects shared session refresh success=%s', a
     expect(fetcher).toHaveBeenCalledTimes(success ? 3 : 2)
 })
 
+afterEach(() => { vi.useRealTimers() })
+
+async function settleSummary() {
+    await vi.advanceTimersByTimeAsync(200)
+    await flushPromises()
+}
+
 function mountOverview(count: number) {
+    if (!vi.isFakeTimers()) vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
     const store = reactive({ setNeedReload: vi.fn(), cashboxes: Array.from({ length: count }, (_, i) =>
         ({ id: i + 1, title: 'Box ' + i, balance: '42' })) })
     vi.stubGlobal('useCashboxStore', () => store)
@@ -105,15 +113,15 @@ test('locale updates formatting without losing the account filter or reading aga
     const fetcher = vi.fn(async (url: string) => Response.json({ data: snapshot(url) }))
     client(fetcher)
     const { wrapper, locale } = mountOverview(2)
-    await flushPromises()
+    await settleSummary()
     await wrapper.getComponent({ name: 'UCheckbox' }).setValue(false)
     const accounts = wrapper.getComponent({ name: 'UCheckboxGroup' })
     expect(accounts.props('items')[0]).toEqual({ value: '1', label: 'Box 0' })
     await accounts.setValue(['1'])
     await wrapper.get('form').trigger('submit')
-    await flushPromises()
+    await settleSummary()
     locale.value = 'ru'
-    await flushPromises()
+    await settleSummary()
     expect(wrapper.get('.balance-heading').text()).not.toMatch(/\d+:\d+:\d+/)
     expect(wrapper.get('.period').text()).toContain(Intl.DateTimeFormat().resolvedOptions().timeZone)
     expect(wrapper.get('.period').text()).not.toMatch(/\d+:\d+/)
@@ -127,7 +135,7 @@ test.each([1, 30])('one read for %i accounts, fresh read on return, no balance m
     const fetcher = vi.fn(async (url: string) => Response.json({ data: snapshot(url) }))
     client(fetcher)
     const { wrapper, store } = mountOverview(count)
-    await flushPromises()
+    await settleSummary()
     expect(fetcher).toHaveBeenCalledTimes(1)
     expect(wrapper.text()).toContain('summary.empty')
     expect(wrapper.text()).toContain('9,007,199,254,740,993.01')
@@ -135,7 +143,7 @@ test.each([1, 30])('one read for %i accounts, fresh read on return, no balance m
     expect(store.setNeedReload).toHaveBeenCalledWith(true)
     wrapper.unmount()
     const next = mountOverview(count)
-    await flushPromises()
+    await settleSummary()
     expect(fetcher).toHaveBeenCalledTimes(2)
     next.wrapper.unmount()
 })
@@ -146,7 +154,7 @@ test('historical turnover survives closure, signed reversals and untagged amount
         expensesByTag: [{ tagId: 1, title: 'Food', amount: '-14.345' },
             { tagId: null, title: null, amount: '2' }] } })))
     const { wrapper } = mountOverview(1)
-    await flushPromises()
+    await settleSummary()
     expect(wrapper.text()).toContain('summary.none')
     expect(wrapper.text()).toContain('-12.345 RUB')
     expect(wrapper.text()).toContain('summary.untagged')
@@ -162,14 +170,14 @@ test.each([403, 404, 422, 500, 0])('failure %i never becomes an empty overview',
     })
     client(fetcher)
     const { wrapper } = mountOverview(1)
-    await flushPromises()
+    await settleSummary()
     expect(wrapper.get('[role=alert]').text()).toMatch(/errors|invalid/)
     expect(wrapper.text()).not.toContain('summary.empty')
-    if (!status || status === 500) {
+    if (!status || status === 422 || status === 500) {
         fetcher.mockImplementation(async url => Response.json({ data: snapshot(url) }))
         const retry = wrapper.get('[role=alert] button')
         await Promise.all([retry.trigger('click'), retry.trigger('click')])
-        await flushPromises()
+        await settleSummary()
         expect(fetcher).toHaveBeenCalledTimes(2)
         expect(wrapper.text()).toContain('summary.empty')
     }
@@ -184,11 +192,12 @@ test('latest filters win and removing a selected account clears the snapshot', a
     })
     client(fetcher)
     const { wrapper, store } = mountOverview(2)
+    await settleSummary()
     await wrapper.getComponent({ name: 'UCheckbox' }).setValue(false)
     await wrapper.getComponent({ name: 'UCheckboxGroup' }).setValue(['1'])
     await wrapper.get('form').trigger('submit')
     await wrapper.get('form').trigger('submit')
-    await flushPromises()
+    await settleSummary()
     finish()
     await flushPromises()
     expect(fetcher).toHaveBeenCalledTimes(2)
@@ -199,6 +208,31 @@ test('latest filters win and removing a selected account clears the snapshot', a
     expect(wrapper.text()).not.toContain('123.00')
     expect(fetcher).toHaveBeenCalledTimes(2)
     wrapper.unmount()
+})
+
+test('a clock 35 ms ahead keeps the exact current balance boundary in one request', async () => {
+    const fetcher = vi.fn(async (url: string) => {
+        const data = snapshot(url)
+        if (Date.parse(data.end!) > Date.now() - 35) return Response.json({}, { status: 422 })
+        return Response.json({ data })
+    })
+    client(fetcher)
+    const { wrapper } = mountOverview(1)
+    const opened = new Date().toISOString()
+    await settleSummary()
+    expect(fetcher).toHaveBeenCalledTimes(1)
+    expect(snapshot(fetcher.mock.calls[0]![0]).end).toBe(opened)
+    expect(wrapper.find('.balance').exists()).toBe(true)
+    wrapper.unmount()
+})
+
+test('leaving during the clock skew window cancels the queued read', async () => {
+    const fetcher = vi.fn()
+    client(fetcher)
+    const { wrapper } = mountOverview(1)
+    wrapper.unmount()
+    await settleSummary()
+    expect(fetcher).not.toHaveBeenCalled()
 })
 
 test('summary and history render the same instant for Eden dates and ISO offsets', () => {

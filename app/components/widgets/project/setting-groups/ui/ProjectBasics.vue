@@ -31,7 +31,7 @@ onMounted(() => {
 </script>
 
 <template>
-    <div v-if="project.current" class="max-w-[760px] space-y-6">
+    <div v-if="project.current" class="w-full min-w-0 space-y-6">
         <div class="flex flex-wrap items-center gap-2">
             <strong class="wrap-anywhere">{{ project.title }}</strong>
             <UButton v-if="project.canEdit" id="rename" icon="i-lucide-pencil" variant="ghost" size="sm" @click="editing = true">

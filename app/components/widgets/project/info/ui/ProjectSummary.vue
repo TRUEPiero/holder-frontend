@@ -3,7 +3,7 @@ import ExpenseDetails from './ExpenseDetails.vue'
 import type { ExpenseGroup } from '~/components/entities/project'
 import { instant } from '~/utils/instant'
 import SummaryDate from '~/components/shared/ui/CalendarField.vue'
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { getProjectSummary, type ProjectSummaryData } from '~/components/entities/project'
 import { failureKey, useRequest } from '~/composables/request'
 import { formatCurrency } from '~/utils/formatCurrency'
@@ -33,6 +33,7 @@ const metrics = ['income', 'expense', 'net'] as const
 const bars = computed(() => widths(result.value?.expensesByTag.map(group => group.amount) ?? []))
 const categoryBars = computed(() => widths(result.value?.expensesByCategory?.map(group => group.amount) ?? []))
 let revision = 0
+onBeforeUnmount(() => { revision++ })
 
 function money(value: string) {
     const formatted = formatCurrency(value, locale.value)
@@ -51,7 +52,8 @@ function period(start: string | Date, end: string | Date) {
 }
 
 async function load(filters: Filters, force = false) {
-    const query = summaryQuery(filters, ids.value, new Date())
+    const now = new Date()
+    const query = summaryQuery(filters, ids.value, now)
     if (!query) return
     const previous = applied.value
     if (previous && previous.from === filters.from && previous.to === filters.to
@@ -62,7 +64,15 @@ async function load(filters: Filters, force = false) {
     snapshot.value = query
     const version = ++revision
     result.value = undefined
-    const data = await run(() => getProjectSummary(props.projectId, { ...query, includeClassification: 'true' }))
+    const data = await run(async () => {
+        // The API rejects even a slightly future end. Keep the exact snapshot time
+        // (including recent transfers) and allow for small client/server clock skew.
+        if (query.end === now.toISOString()) {
+            await new Promise(resolve => setTimeout(resolve, 200))
+            if (version !== revision) return
+        }
+        return getProjectSummary(props.projectId, { ...query, includeClassification: 'true' })
+    })
     if (version !== revision) return
     result.value = data
     // Historical balances cannot be compared to the current account list.
@@ -121,7 +131,7 @@ onMounted(() => load(draft.value))
         <p v-if="applied && loading" role="status">{{ t('summary.loading') }}</p>
         <div v-else-if="applied && failure" role="alert">
             {{ t(failure.status === 422 ? 'summary.invalid' : failureKey(failure)) }}
-            <UButton v-if="!failure.status || failure.status >= 500" @click="load(applied, true)">
+            <UButton v-if="!failure.status || failure.status === 422 || failure.status >= 500" @click="load(applied, true)">
                 {{ t('summary.retry') }}
             </UButton>
         </div>
