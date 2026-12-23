@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { Condition, Catalog, Leaf } from '~/components/entities/assistant'
+import { comparisonSymbols as symbols } from '../rules'
 const props = defineProps<{ metrics: Record<string, string>, catalog: Catalog, depth: number, full: boolean }>()
 const node = defineModel<Condition>({ required: true })
 const { t, te } = useI18n()
@@ -8,7 +9,6 @@ const mode = computed(() => 'any' in node.value ? 'any' : 'all')
 const metrics = computed(() => Object.keys(props.metrics).map(value => ({
     label: te('ai.' + value) ? t('ai.' + value) : value, value
 })))
-const symbols: Record<string,string> = { gt: '>', gte: '≥', eq: '=', lt: '<', lte: '≤' }
 const leaf = (metric = Object.keys(props.metrics)[0] ?? ''): Leaf => ({
     metric, op: 'gt', value: props.metrics[metric] === 'integer' ? 0 : '0'
 })

@@ -1,3 +1,5 @@
+import { effectScope } from 'vue'
+import { useRuleDialog } from '../app/components/features/assistant/dialog'
 import { flushPromises, mount } from '@vue/test-utils'
 import { computed, onBeforeUnmount, onMounted, provide, reactive, ref, shallowRef, watch } from 'vue'
 import { expect, test, vi } from 'vitest'
@@ -12,6 +14,39 @@ vi.mock('~/components/features/assistant', () => ({
     RulesPanel: { props: ['manager'], template: '<section><input v-if="manager" /></section>' },
     Facts: {}
 }))
+
+test('rule confirmation takes focus, prevents dismissal while saving and restores focus on Escape', async () => {
+    const trigger = document.createElement('button')
+    const modal = document.createElement('dialog')
+    const field = document.createElement('input')
+    modal.append(field)
+    document.body.append(trigger, modal)
+    modal.showModal = () => { modal.open = true }
+    modal.close = () => { modal.open = false }
+    const busy = ref(false)
+    const cancel = vi.fn()
+    const scope = effectScope()
+    const dialog = scope.run(() => useRuleDialog(busy, cancel))
+    if (!dialog) throw new Error('Missing dialog')
+    try {
+        trigger.focus()
+        dialog.element.value = modal
+        await dialog.open()
+        expect(document.activeElement).toBe(field)
+        busy.value = true
+        field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+        expect(modal.open).toBe(true)
+        busy.value = false
+        field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+        expect(modal.open).toBe(false)
+        expect(cancel).toHaveBeenCalledTimes(1)
+        expect(document.activeElement).toBe(trigger)
+    } finally {
+        scope.stop()
+        modal.remove()
+        trigger.remove()
+    }
+})
 
 const settings = {
     enabled: true, revision: 1, strategy: 'save', weeklyEnabled: false, weeklyDay: 1,

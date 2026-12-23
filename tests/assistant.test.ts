@@ -158,6 +158,36 @@ test('rule depth, leaf count, incompatible metrics and decimal step', () => {
     expect(validRange(0.291,{ min: 0, max: 1, step: 0.01 })).toBe(false)
 })
 
+test('profiles keep the active snapshot separate and activation uses one confirmed command', async () => {
+    const api = ruleApi(3)
+    const id = crypto.randomUUID()
+    const active = { version: 1, activeRevision: 7, profileId: 'system',
+        payload: { overrides: { A01: { growthPercent: 33 } }, customRules: [] } }
+    const candidate = { ...active, version: 2, profileId: id,
+        payload: { overrides: { A01: { growthPercent: 40 } }, customRules: [] } }
+    const profile = { id, version: 2, revision: 3, name: 'Test', archived: false, updatedAt: new Date().toISOString() }
+    transport.mockResolvedValueOnce(Response.json({ data: [profile], nextCursor: null, active }))
+        .mockResolvedValueOnce(ok(candidate)).mockResolvedValueOnce(ok({ ...candidate, outcome: 'activated' }))
+    const page = await api.profiles()
+    const snapshot = await api.version(2)
+    expect(snapshot.payload.overrides.A01?.growthPercent).toBe(40)
+    expect(page.active.payload.overrides.A01?.growthPercent).toBe(33)
+    const result = await api.apply(id, 'activate', {
+        revision: 3, expectedActiveRevision: 7, confirmed: true, reason: 'Switch', version: 2
+    }, 'switch')
+    expect(result.outcome).toBe('activated')
+    expect(transport).toHaveBeenCalledTimes(3)
+    expect(String(transport.mock.calls[2]?.[0])).toContain('/profiles/' + id + '/activate')
+})
+
+test('old server still supports reading current rules after missing profiles endpoint', async () => {
+    const api = ruleApi(3)
+    transport.mockResolvedValueOnce(Response.json({}, { status: 404 }))
+        .mockResolvedValueOnce(ok({ version: 0, payload: { overrides: {}, customRules: [] } }))
+    await expect(api.profiles()).rejects.toMatchObject({ status: 404 })
+    expect((await api.active()).version).toBe(0)
+})
+
 test('version zero stays valid, draft mutations and previews are scoped', async () => {
     const api = ruleApi(3)
     const payload = { overrides: {}, customRules: [] }

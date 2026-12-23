@@ -1,5 +1,7 @@
 import type { Condition, Payload, Catalog } from '~/components/entities/assistant'
 
+export const comparisonSymbols: Record<string, string> = { gt: '>', gte: '≥', eq: '=', lt: '<', lte: '≤' }
+
 export function countLeaves(node: Condition): number {
     if ('metric' in node) return 1
     return ('any' in node ? node.any : node.all).reduce((sum, item) => sum + countLeaves(item), 0)
